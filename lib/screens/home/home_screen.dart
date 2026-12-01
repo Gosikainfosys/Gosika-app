@@ -459,7 +459,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 if (_selectedRating != null)
                                   _buildActiveFilterChip(
-                                    '★ ${_selectedRating}+ Rating',
+                                    '★ $_selectedRating+ Rating',
                                     () => setState(() => _selectedRating = null),
                                   ),
                                 ..._selectedBrands.map((b) => _buildActiveFilterChip('Brand: $b', () {
@@ -545,12 +545,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 child: ListView.builder(
                                   scrollDirection: Axis.horizontal,
                                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  itemCount: list.length,
+                                  itemCount: list.isEmpty ? 0 : list.length * 20,
                                   itemBuilder: (context, index) {
                                     return Padding(
                                       padding: const EdgeInsets.symmetric(horizontal: 4),
                                       child: ModernProductCard(
-                                        product: list[index],
+                                        product: list[index % list.length],
                                         cartIconKey: _cartIconKey,
                                       ),
                                     );
@@ -680,7 +680,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                         const SizedBox(height: 22),
 
-                        // EXPLORE ALL PRODUCTS GRID SECTION
+                        // EXPLORE ALL PRODUCTS GRID SECTION HEADER
                         if (!isSearchingOrFiltered) ...[
                           SectionHeader(
                             title: 'Explore Products',
@@ -689,67 +689,73 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             onSeeAllTap: () => context.push('/shop'),
                           ),
                           const SizedBox(height: 12),
-
-                          allProductsAsync.when(
-                            data: (products) {
-                              final list = products.isNotEmpty
-                                  ? products.map(_mapProduct).toList()
-                                  : _fallbackFeatured;
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                child: GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: list.length,
-                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    childAspectRatio: 0.68,
-                                    crossAxisSpacing: 8,
-                                    mainAxisSpacing: 8,
-                                  ),
-                                  itemBuilder: (context, index) {
-                                    return ModernProductCard(
-                                      product: list[index],
-                                      cartIconKey: _cartIconKey,
-                                    );
-                                  },
-                                ),
-                              );
-                            },
-                            loading: () => Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: 4,
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  childAspectRatio: 0.65,
-                                  crossAxisSpacing: 8,
-                                  mainAxisSpacing: 8,
-                                ),
-                                itemBuilder: (context, index) {
-                                  return Shimmer.fromColors(
-                                    baseColor: Colors.grey[300]!,
-                                    highlightColor: Colors.grey[100]!,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: AppColors.white,
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            error: (err, stack) => const SizedBox.shrink(),
-                          ),
-
-                          const SizedBox(height: 16),
                         ],
                       ],
                     ),
                   ),
+                ),
+
+                // 3. EXPLORE PRODUCTS INFINITE SLIVER GRID
+                if (!isSearchingOrFiltered)
+                  allProductsAsync.when(
+                    data: (products) {
+                      final list = products.isNotEmpty
+                          ? products.map(_mapProduct).toList()
+                          : _fallbackFeatured;
+                      if (list.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+
+                      return SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        sliver: SliverGrid.builder(
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.68,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                          ),
+                          itemCount: list.length * 20,
+                          itemBuilder: (context, index) {
+                            return ModernProductCard(
+                              product: list[index % list.length],
+                              cartIconKey: _cartIconKey,
+                            );
+                          },
+                        ),
+                      );
+                    },
+                    loading: () => SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: 4,
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.65,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                          ),
+                          itemBuilder: (context, index) {
+                            return Shimmer.fromColors(
+                              baseColor: Colors.grey[300]!,
+                              highlightColor: Colors.grey[100]!,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    error: (err, stack) => const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  ),
+
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: 110),
                 ),
               ],
             ),

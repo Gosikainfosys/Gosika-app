@@ -1,3 +1,5 @@
+import '../core/api_client.dart';
+
 class Product {
   final String id;
   final String name;
@@ -15,6 +17,8 @@ class Product {
   final bool isFeatured;
   final String status;
   final String stockStatus;
+  final String? categoryId;
+  final String? categoryName;
 
   Product({
     required this.id,
@@ -33,6 +37,8 @@ class Product {
     required this.isFeatured,
     required this.status,
     required this.stockStatus,
+    this.categoryId,
+    this.categoryName,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
@@ -40,19 +46,32 @@ class Product {
     final rawImages = json['images'];
     if (rawImages is List) {
       for (var e in rawImages) {
+        String? rawUrl;
         if (e is String) {
-          parsedImages.add(e);
+          rawUrl = e;
         } else if (e is Map) {
-          final url = e['url']?.toString() ?? e['image']?.toString();
-          if (url != null && url.isNotEmpty) parsedImages.add(url);
+          rawUrl = e['url']?.toString() ?? e['image']?.toString();
+        }
+        if (rawUrl != null && rawUrl.isNotEmpty) {
+          final formatted = ApiClient.apiImage(rawUrl);
+          if (formatted.isNotEmpty && !parsedImages.contains(formatted)) {
+            parsedImages.add(formatted);
+          }
         }
       }
     }
 
-    final primaryImg = json['primary_image']?['url']?.toString() ?? json['image']?.toString();
-    if (primaryImg != null && primaryImg.isNotEmpty && !parsedImages.contains(primaryImg)) {
+    final primaryImgRaw = json['primary_image']?['url']?.toString() ?? json['image']?.toString();
+    final primaryImg = ApiClient.apiImage(primaryImgRaw);
+    if (primaryImg.isNotEmpty && !parsedImages.contains(primaryImg)) {
       parsedImages.insert(0, primaryImg);
     }
+
+    final String? parsedCatId = json['category_id']?.toString() ??
+        (json['category'] is Map ? json['category']['id']?.toString() : json['category']?.toString());
+
+    final String? parsedCatName = json['category_name']?.toString() ??
+        (json['category'] is Map ? json['category']['name']?.toString() : null);
 
     return Product(
       id: json['id']?.toString() ?? '',
@@ -76,6 +95,8 @@ class Product {
       isFeatured: json['is_featured'] == 1 || json['is_featured'] == true || json['is_featured'] == '1',
       status: json['status']?.toString() ?? 'active',
       stockStatus: json['stock_status']?.toString() ?? 'in_stock',
+      categoryId: parsedCatId,
+      categoryName: parsedCatName,
     );
   }
 }

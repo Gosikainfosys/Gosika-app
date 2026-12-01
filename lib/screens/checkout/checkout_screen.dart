@@ -8,7 +8,6 @@ import '../../core/payment_utils.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/address_provider.dart';
-import '../../providers/platform_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/address.dart';
 import '../../models/cart_item.dart';
@@ -66,6 +65,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+            onPressed: () => context.pop(),
+          ),
           title: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
         ),
         body: const Center(
@@ -84,6 +87,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+            onPressed: () => context.pop(),
+          ),
           title: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
         ),
         body: Center(
@@ -109,13 +116,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0,
+        elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+          onPressed: () => context.pop(),
+        ),
         title: const Text(
           'Checkout',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy),
         ),
       ),
       body: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,54 +135,52 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             // 1. Selected Items Summary
             _buildSectionTitle('Order Items (${checkoutItems.length})'),
             const SizedBox(height: 8),
-            Material(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: checkoutItems.length,
-                separatorBuilder: (context, index) => const Divider(height: 1),
-                itemBuilder: (context, index) {
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                children: List.generate(checkoutItems.length, (index) {
                   final item = checkoutItems[index];
-                  return ListTile(
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: item.image != null && item.image!.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: item.image!,
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) => Container(color: Colors.grey[200]),
-                                errorWidget: (context, url, err) => const Icon(Icons.image, size: 20),
-                              )
-                            : Container(color: Colors.grey[200], child: const Icon(Icons.image, size: 20)),
+                  final isLast = index == checkoutItems.length - 1;
+                  return Column(
+                    children: [
+                      ListTile(
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: item.image != null && item.image!.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: item.image!,
+                                    fit: BoxFit.cover,
+                                    placeholder: (context, url) => Container(color: Colors.grey[200]),
+                                    errorWidget: (context, url, err) => const Icon(Icons.image, size: 20),
+                                  )
+                                : Container(color: Colors.grey[200], child: const Icon(Icons.image, size: 20)),
+                          ),
+                        ),
+                        title: Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                        subtitle: Text('Qty: ${item.quantity} × ${formatNPR(item.unitPrice)}', style: const TextStyle(fontSize: 11)),
+                        trailing: Text(
+                          formatNPR(item.totalPrice > 0 ? item.totalPrice : (item.unitPrice * item.quantity)),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryOrange),
+                        ),
                       ),
-                    ),
-                    title: Text(
-                      item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    ),
-                    subtitle: Text('Qty: ${item.quantity} × ${formatNPR(item.unitPrice)}', style: const TextStyle(fontSize: 11)),
-                    trailing: Text(
-                      formatNPR(item.totalPrice > 0 ? item.totalPrice : (item.unitPrice * item.quantity)),
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryOrange),
-                    ),
+                      if (!isLast) const Divider(height: 1),
+                    ],
                   );
-                },
+                }),
               ),
             ),
-          ),
             const SizedBox(height: 24),
 
             // 2. Delivery Address Section
@@ -256,17 +266,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 100),
+            const SizedBox(height: 32),
           ],
         ),
       ),
-      bottomSheet: Container(
-        padding: const EdgeInsets.all(16),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 10,
               offset: const Offset(0, -4),
             ),
@@ -292,7 +302,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryOrange,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                  minimumSize: const Size(130, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
                 ),
@@ -318,6 +329,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kNavy)),
         if (onActionTap != null && actionText != null)
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: onActionTap,
             child: Text(actionText, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryOrange)),
           ),
@@ -327,13 +339,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Widget _buildAddAddressCta() {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => context.push('/checkout/address/new'),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.orange.withOpacity(0.05),
+          color: Colors.orange.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primaryOrange.withOpacity(0.4), style: BorderStyle.solid),
+          border: Border.all(color: AppColors.primaryOrange.withValues(alpha: 0.4), style: BorderStyle.solid),
         ),
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -353,9 +366,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primaryOrange.withOpacity(0.5)),
+        border: Border.all(color: AppColors.primaryOrange.withValues(alpha: 0.5)),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 4),
         ],
       ),
       child: Row(
@@ -398,12 +411,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }) {
     final isSelected = _selectedPayment == id;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selectedPayment = id),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryOrange.withOpacity(0.04) : Colors.white,
+          color: isSelected ? AppColors.primaryOrange.withValues(alpha: 0.04) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? AppColors.primaryOrange : Colors.grey.shade200,
@@ -416,7 +430,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               value: id,
               groupValue: _selectedPayment,
               activeColor: AppColors.primaryOrange,
-              onChanged: (val) => setState(() => _selectedPayment = val!),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedPayment = val);
+              },
             ),
             if (customIcon != null) ...[
               customIcon,

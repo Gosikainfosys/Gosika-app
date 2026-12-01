@@ -28,6 +28,8 @@ import '../screens/splash_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/main_navigation_screen.dart';
 import '../screens/checkout/payment_webview_screen.dart';
+import '../screens/promotions/flash_sale_screen.dart';
+import '../screens/orders/order_tracking_screen.dart';
 import '../screens/auth/verify_phone_screen.dart';
 import '../screens/auth/google_auth_webview_screen.dart';
 
@@ -213,8 +215,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/flash-sale',
+        builder: (context, state) => const FlashSaleScreen(),
+      ),
+      GoRoute(
         path: '/orders',
         builder: (context, state) => const OrderListScreen(),
+      ),
+      GoRoute(
+        path: '/orders/:uuid/tracking',
+        builder: (context, state) {
+          final uuid = state.pathParameters['uuid']!;
+          return OrderTrackingScreen(orderId: uuid);
+        },
       ),
       GoRoute(
         path: '/orders/:uuid',
