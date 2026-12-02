@@ -9,7 +9,11 @@ import '../../core/constants.dart';
 import '../../core/payment_utils.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/order.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/catalog_provider.dart';
 import '../../providers/order_provider.dart';
+import '../../providers/review_provider.dart';
+import '../../services/checkout_service.dart';
 import '../../widgets/order_tracker_line.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
@@ -315,6 +319,92 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     ),
                   ),
 
+                // Prominent Online Payment Verification Banner (if pending/unpaid)
+                if (order.paymentMethod.toLowerCase() != 'cod' && order.paymentStatus.toLowerCase() != 'paid')
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 20),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.orange.shade300, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.orange.withValues(alpha: 0.08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            paymentMethodIcon(order.paymentMethod),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${getPaymentMethodLabel(order.paymentMethod)} Payment ${order.paymentStatus.toUpperCase()}',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.orange.shade900),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.shade200,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                order.paymentStatus.toUpperCase(),
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.orange.shade900),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Payment confirmation is pending from gateway. Tap below to verify status or retry payment.',
+                          style: TextStyle(fontSize: 12, color: kNavy, height: 1.3),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: kNavy,
+                                  side: BorderSide(color: Colors.orange.shade400),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                ),
+                                onPressed: () => _verifyOrderPayment(order),
+                                icon: const Icon(Icons.refresh, size: 16, color: AppColors.primaryOrange),
+                                label: const Text('Verify Status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primaryOrange,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  elevation: 0,
+                                ),
+                                onPressed: () => _retryOrderPayment(order),
+                                icon: const Icon(Icons.payment, size: 16),
+                                label: Text('Pay Now', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
                 // Section C — Delivery OTP
                 if (order.hasDeliveryOtp && order.deliveryOtp != null && order.deliveryOtp!.isNotEmpty)
                   _buildDeliveryOtpSection(order.deliveryOtp!),
@@ -336,7 +426,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ],
 
                 // Section G — Payment Info
-                _buildPaymentInfoSection(order.paymentMethod, order.paymentStatus),
+                _buildPaymentInfoSection(order),
 
                 // Section H — Return Window
                 if (order.canRequestReturn)
@@ -668,8 +758,69 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     );
   }
 
+  Future<void> _verifyOrderPayment(Order order) async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final checkoutService = CheckoutService(apiClient);
+      if (order.paymentMethod.toLowerCase() == 'esewa') {
+        await checkoutService.verifyEsewaByOrder(order.id);
+      }
+      ref.invalidate(orderDetailProvider(order.id));
+      ref.invalidate(productDetailProvider);
+      ref.invalidate(allProductsProvider);
+      ref.invalidate(featuredProductsProvider);
+      ref.invalidate(productListProvider);
+      ref.invalidate(orderListProvider);
+      ref.invalidate(pendingReviewsProvider);
+      ref.invalidate(customerReviewsProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Payment status checked with backend.'), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Verification failed: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _retryOrderPayment(Order order) async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final checkoutService = CheckoutService(apiClient);
+      final paymentData = await checkoutService.initiatePayment(
+        orderId: order.id,
+        method: order.paymentMethod,
+      );
+      final paymentUrl = paymentData['payment_title']?.toString() ?? paymentData['payment_url']?.toString();
+      final paymentForm = paymentData['payment_form'] is Map ? paymentData['payment_form'] as Map<String, dynamic> : null;
+
+      if (mounted) {
+        if (paymentUrl != null || paymentForm != null) {
+          context.push('/checkout/payment', extra: {
+            'orderId': order.id,
+            'method': order.paymentMethod,
+            'paymentUrl': paymentUrl,
+            'paymentForm': paymentForm,
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to initiate payment: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
   // Section G: Payment Info
-  Widget _buildPaymentInfoSection(String method, String status) {
+  Widget _buildPaymentInfoSection(Order order) {
+    final method = order.paymentMethod;
+    final status = order.paymentStatus;
     final statusColor = getPaymentStatusColor(status);
 
     return Column(

@@ -9,7 +9,6 @@ class HomeSearchBar extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onFilterTap;
   final VoidCallback? onTap;
-  final VoidCallback? onMicTap;
   final String hintText;
   final double height;
   final EdgeInsetsGeometry? margin;
@@ -22,7 +21,6 @@ class HomeSearchBar extends StatelessWidget {
     this.onSubmitted,
     this.onFilterTap,
     this.onTap,
-    this.onMicTap,
     this.hintText = 'Would you like to buy something?',
     this.height = 44,
     this.margin,
@@ -89,13 +87,6 @@ class HomeSearchBar extends StatelessWidget {
                 child: Icon(Icons.cancel_rounded, color: Colors.grey, size: 18),
               ),
             ),
-          GestureDetector(
-            onTap: onMicTap,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Icon(Icons.mic_rounded, color: AppColors.secondaryText, size: 19),
-            ),
-          ),
           const SizedBox(width: 2),
 
           // Orange Styled Filter Sliders Button

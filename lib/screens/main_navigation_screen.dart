@@ -31,7 +31,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   ];
 
   void _onItemTapped(int index) {
-    final requiresAuth = [1, 4].contains(index); // Message, Account
+    final requiresAuth = [1, 3, 4].contains(index); // Message (1), Cart (3), Account (4)
     final isAuthenticated = ref.read(authProvider).isAuthenticated;
 
     if (requiresAuth && !isAuthenticated) {

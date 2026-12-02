@@ -114,7 +114,7 @@ class CategoryCarousel extends StatelessWidget {
         ],
       ),
       child: SizedBox(
-        height: 92,
+        height: 98,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           itemCount: items.length,
@@ -132,8 +132,8 @@ class CategoryCarousel extends StatelessWidget {
                   children: [
                     // Small Circular Image Container
                     Container(
-                      width: 54,
-                      height: 54,
+                      width: 52,
+                      height: 52,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: AppColors.paleOrange,
@@ -164,19 +164,23 @@ class CategoryCarousel extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
 
                     // Label underneath
-                    Text(
-                      cat.name,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.darkText,
-                        height: 1.15,
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          cat.name,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.darkText,
+                            height: 1.1,
+                          ),
+                        ),
                       ),
                     ),
                   ],

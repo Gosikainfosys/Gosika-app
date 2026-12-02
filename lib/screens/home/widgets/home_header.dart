@@ -8,6 +8,7 @@ class HomeHeader extends StatelessWidget {
   final String userName;
   final String locationText;
   final String? userAvatarUrl;
+  final bool isLoggedIn;
   final VoidCallback? onLocationTap;
   final VoidCallback? onNotificationTap;
   final VoidCallback? onCartTap;
@@ -20,6 +21,7 @@ class HomeHeader extends StatelessWidget {
     this.userName = 'Guest',
     this.locationText = 'Kathmandu, Nepal',
     this.userAvatarUrl,
+    this.isLoggedIn = false,
     this.onLocationTap,
     this.onNotificationTap,
     this.onCartTap,
@@ -34,7 +36,7 @@ class HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          // User Profile Avatar (Clean circle without blue tick)
+          // User Profile Avatar
           GestureDetector(
             onTap: onProfileTap,
             child: Container(
@@ -53,7 +55,7 @@ class HomeHeader extends StatelessWidget {
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: userAvatarUrl != null && userAvatarUrl!.isNotEmpty
+              child: isLoggedIn && userAvatarUrl != null && userAvatarUrl!.isNotEmpty
                   ? Image.network(
                       userAvatarUrl!,
                       fit: BoxFit.cover,
@@ -65,7 +67,7 @@ class HomeHeader extends StatelessWidget {
           ),
           const SizedBox(width: 10),
 
-          // User Name & Location Dropdown (Clean without blue tick)
+          // User Name & Location Dropdown
           Expanded(
             child: GestureDetector(
               onTap: onLocationTap ?? onProfileTap,
@@ -74,7 +76,7 @@ class HomeHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    userName,
+                    isLoggedIn ? 'Hello, $userName' : 'Welcome to Gosika',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.heading2.copyWith(
@@ -89,20 +91,20 @@ class HomeHeader extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          locationText,
+                          isLoggedIn ? locationText : 'Sign In / Register',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySmall.copyWith(
                             fontSize: 11,
-                            color: AppColors.secondaryText,
-                            fontWeight: FontWeight.w500,
+                            color: isLoggedIn ? AppColors.secondaryText : AppColors.primaryOrange,
+                            fontWeight: isLoggedIn ? FontWeight.w500 : FontWeight.w700,
                           ),
                         ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.secondaryText,
+                      Icon(
+                        isLoggedIn ? Icons.keyboard_arrow_down_rounded : Icons.chevron_right_rounded,
+                        color: isLoggedIn ? AppColors.secondaryText : AppColors.primaryOrange,
                         size: 16,
                       ),
                     ],
@@ -209,6 +211,13 @@ class HomeHeader extends StatelessWidget {
   }
 
   Widget _buildFallbackAvatar() {
+    if (!isLoggedIn) {
+      return const Icon(
+        Icons.person_outline_rounded,
+        color: AppColors.primaryOrange,
+        size: 22,
+      );
+    }
     final nameParts = userName.trim().split(' ').where((p) => p.isNotEmpty).toList();
     final initials = nameParts.length >= 2
         ? '${nameParts[0][0]}${nameParts[1][0]}'

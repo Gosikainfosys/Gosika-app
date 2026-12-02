@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../models/product.dart';
+import '../models/order.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/welcome_screen.dart';
 import '../screens/auth/register_screen.dart';
@@ -210,6 +211,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/checkout/success',
         builder: (context, state) {
+          if (state.extra is Order) {
+            final order = state.extra as Order;
+            return OrderSuccessScreen(
+              orderNumber: order.orderNumber,
+              orderId: order.id,
+              deliveryOtp: order.deliveryOtp,
+            );
+          } else if (state.extra is Map<String, dynamic>) {
+            final map = state.extra as Map<String, dynamic>;
+            return OrderSuccessScreen(
+              orderNumber: map['orderNumber']?.toString() ?? '',
+              orderId: map['orderId']?.toString(),
+              deliveryOtp: map['deliveryOtp']?.toString(),
+            );
+          }
           final orderNo = state.extra as String? ?? '';
           return OrderSuccessScreen(orderNumber: orderNo);
         },

@@ -252,7 +252,9 @@ class CheckoutSummary {
   final double deliveryCharge;
   final double tax;
   final double grandTotal;
+  final String? couponCode;
   final List<String> availablePaymentMethods;
+  final int itemCount;
 
   CheckoutSummary({
     required this.subtotal,
@@ -260,17 +262,21 @@ class CheckoutSummary {
     required this.deliveryCharge,
     required this.tax,
     required this.grandTotal,
+    this.couponCode,
     required this.availablePaymentMethods,
+    this.itemCount = 0,
   });
 
   factory CheckoutSummary.fromJson(Map<String, dynamic> json) {
     return CheckoutSummary(
       subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0,
       discount: double.tryParse(json['discount']?.toString() ?? '0') ?? 0.0,
-      deliveryCharge: double.tryParse(json['delivery_charge']?.toString() ?? '0') ?? 0.0,
+      deliveryCharge: double.tryParse(json['delivery_charge']?.toString() ?? json['shipping_charge']?.toString() ?? '0') ?? 0.0,
       tax: double.tryParse(json['tax']?.toString() ?? '0') ?? 0.0,
-      grandTotal: double.tryParse(json['grand_total']?.toString() ?? '0') ?? 0.0,
-      availablePaymentMethods: List<String>.from(json['available_payment_methods'] ?? []),
+      grandTotal: double.tryParse(json['grand_total']?.toString() ?? json['total']?.toString() ?? '0') ?? 0.0,
+      couponCode: json['coupon_code']?.toString(),
+      availablePaymentMethods: List<String>.from(json['available_payment_methods'] ?? json['payment_methods'] ?? ['cod', 'khalti', 'esewa']),
+      itemCount: (json['item_count'] as num?)?.toInt() ?? 0,
     );
   }
 }

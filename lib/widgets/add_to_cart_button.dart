@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart' as p;
 import '../models/product.dart';
+import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import 'flying_cart_animation.dart';
 import 'variant_selector_sheet.dart';
 
-class AddToCartButton extends StatefulWidget {
+class AddToCartButton extends ConsumerStatefulWidget {
   final Product product;
   final ProductVariant? selectedVariant;
   final GlobalKey? productImageKey;
@@ -28,15 +31,15 @@ class AddToCartButton extends StatefulWidget {
   });
 
   @override
-  State<AddToCartButton> createState() => _AddToCartButtonState();
+  ConsumerState<AddToCartButton> createState() => _AddToCartButtonState();
 }
 
-class _AddToCartButtonState extends State<AddToCartButton> {
+class _AddToCartButtonState extends ConsumerState<AddToCartButton> {
   final GlobalKey _buttonKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<CartProvider>(
+    return p.Consumer<CartProvider>(
       key: _buttonKey,
       builder: (ctx, cart, _) {
         final inCart = cart.isInCart(widget.product.id);
@@ -89,6 +92,12 @@ class _AddToCartButtonState extends State<AddToCartButton> {
   }
 
   Future<void> _handleAddToCart(BuildContext context) async {
+    final isAuthenticated = ref.read(authProvider).isAuthenticated;
+    if (!isAuthenticated) {
+      context.push('/login');
+      return;
+    }
+
     // Trigger Glowing Orange Flying Bubble Animation starting from clicked button
     FlyingCartAnimation.animate(
       context: context,
@@ -105,7 +114,7 @@ class _AddToCartButtonState extends State<AddToCartButton> {
           product: widget.product,
           initialVariant: widget.selectedVariant,
           onConfirm: (selectedV, selectedQty) async {
-            context.read<CartProvider>().addItem(
+            p.Provider.of<CartProvider>(context, listen: false).addItem(
                   widget.product,
                   quantity: selectedQty,
                   variantId: selectedV?.id,
@@ -126,7 +135,7 @@ class _AddToCartButtonState extends State<AddToCartButton> {
       return;
     }
 
-    context.read<CartProvider>().addItem(
+    p.Provider.of<CartProvider>(context, listen: false).addItem(
           widget.product,
           quantity: 1,
           variantId: widget.selectedVariant?.id,

@@ -10,6 +10,7 @@ import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/catalog_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../models/product.dart';
 import '../../widgets/wishlist_heart_button.dart';
 import '../../widgets/cart_icon_badge.dart';
@@ -332,15 +333,31 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12, left: 4),
             child: CartIconBadge(
-              onTap: () => CartBottomSheet.show(context),
+              onTap: () {
+                final isAuthenticated = ref.read(authProvider).isAuthenticated;
+                if (!isAuthenticated) {
+                  context.push('/login');
+                } else {
+                  CartBottomSheet.show(context);
+                }
+              },
               iconColor: kNavy,
               size: 20,
             ),
           ),
         ],
       ),
-      body: CustomScrollView(
-        slivers: [
+      body: RefreshIndicator(
+        color: AppColors.primaryOrange,
+        onRefresh: () async {
+          ref.invalidate(productDetailProvider(widget.productId));
+          ref.invalidate(allProductsProvider);
+          ref.invalidate(featuredProductsProvider);
+          await ref.read(productDetailProvider(widget.productId).future);
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
           // Product Detail Content
           SliverToBoxAdapter(
             child: Padding(
@@ -665,6 +682,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           ),
         ],
       ),
+    ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
@@ -690,6 +708,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       style: TextStyle(color: AppColors.primaryOrange, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     onPressed: () {
+                      final isAuthenticated = ref.read(authProvider).isAuthenticated;
+                      if (!isAuthenticated) {
+                        context.push('/login');
+                        return;
+                      }
                       p.Provider.of<CartProvider>(context, listen: false).addItem(
                         product,
                         quantity: _quantity,
@@ -722,14 +745,37 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       'Buy Now',
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
-                    onPressed: () {
-                      p.Provider.of<CartProvider>(context, listen: false).addItem(
-                        product,
-                        quantity: _quantity,
-                        variantId: _selectedVariant?.id,
-                        variantName: _selectedVariant?.name,
-                      );
-                      context.push('/checkout');
+                    onPressed: () async {
+                      final isAuthenticated = ref.read(authProvider).isAuthenticated;
+                      if (!isAuthenticated) {
+                        context.push('/login');
+                        return;
+                      }
+                      try {
+                        final cartProvider = p.Provider.of<CartProvider>(context, listen: false);
+                        await cartProvider.addItem(
+                          product,
+                          quantity: _quantity,
+                          variantId: _selectedVariant?.id,
+                          variantName: _selectedVariant?.name,
+                        );
+                        await cartProvider.fetchCart();
+                        final addedItem = cartProvider.items.isNotEmpty
+                            ? cartProvider.items.lastWhere(
+                                (i) => i.productId == product.id && (i.variantId == _selectedVariant?.id || _selectedVariant == null),
+                                orElse: () => cartProvider.items.last,
+                              )
+                            : null;
+                        if (context.mounted) {
+                          context.push('/checkout', extra: {
+                            'selectedItemIds': addedItem != null ? [addedItem.id] : <String>[],
+                          });
+                        }
+                      } catch (_) {
+                        if (context.mounted) {
+                          context.push('/checkout');
+                        }
+                      }
                     },
                   ),
                 ),

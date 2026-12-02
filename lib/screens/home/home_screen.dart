@@ -272,14 +272,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final featuredAsync = ref.watch(featuredProductsProvider);
     final allProductsAsync = ref.watch(allProductsProvider);
 
+    final bool isAuthenticated = authState.isAuthenticated;
+
     // Real API User Info
-    final String userName = user != null
+    final String userName = isAuthenticated && user != null
         ? (user.fullName.isNotEmpty
             ? user.fullName
             : (user.firstName.isNotEmpty ? user.firstName : 'User'))
-        : 'Sital';
+        : 'Guest';
 
-    final String? userAvatarUrl = user?.avatarUrl;
+    final String? userAvatarUrl = isAuthenticated ? user?.avatarUrl : null;
 
     String locationText = 'Kathmandu, Nepal';
     if (addressAsync.value != null && addressAsync.value!.isNotEmpty) {
@@ -293,7 +295,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       locationText = cityStr.isNotEmpty ? '$cityStr, $stateStr' : 'Kathmandu, Nepal';
     }
 
-    final int notificationCount = notificationAsync.value?.unreadCount ?? 3;
+    final int notificationCount = isAuthenticated ? (notificationAsync.value?.unreadCount ?? 0) : 0;
 
     final bool isSearchingOrFiltered = _searchQuery.isNotEmpty ||
         _selectedBrands.isNotEmpty ||
@@ -342,6 +344,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     locationText: locationText,
                     userAvatarUrl: userAvatarUrl,
                     notificationCount: notificationCount,
+                    isLoggedIn: isAuthenticated,
                     searchController: _searchController,
                     onSearchTap: () => _openOverlay(isFilter: false),
                     onSearchChanged: (val) {
@@ -352,9 +355,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       });
                     },
                     onFilterTap: () => _openOverlay(isFilter: true),
-                    onProfileTap: () => context.push('/account'),
-                    onNotificationTap: () => context.push('/notifications'),
-                    onCartTap: () => CartBottomSheet.show(context),
+                    onProfileTap: () {
+                      if (!isAuthenticated) {
+                        context.push('/login');
+                      } else {
+                        context.push('/account');
+                      }
+                    },
+                    onNotificationTap: () {
+                      if (!isAuthenticated) {
+                        context.push('/login');
+                      } else {
+                        context.push('/notifications');
+                      }
+                    },
+                    onCartTap: () {
+                      if (!isAuthenticated) {
+                        context.push('/login');
+                      } else {
+                        CartBottomSheet.show(context);
+                      }
+                    },
                   ),
                 ),
 
@@ -872,6 +893,7 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
   final String locationText;
   final String? userAvatarUrl;
   final int notificationCount;
+  final bool isLoggedIn;
   final TextEditingController searchController;
   final VoidCallback onSearchTap;
   final ValueChanged<String> onSearchChanged;
@@ -887,6 +909,7 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
     required this.locationText,
     this.userAvatarUrl,
     required this.notificationCount,
+    required this.isLoggedIn,
     required this.searchController,
     required this.onSearchTap,
     required this.onSearchChanged,
@@ -997,60 +1020,72 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                           ],
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: userAvatarUrl != null && userAvatarUrl!.isNotEmpty
-                            ? Image.network(
-                                userAvatarUrl!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => _buildFallbackAvatar(userName),
-                              )
-                            : _buildFallbackAvatar(userName),
+                        child: isLoggedIn
+                            ? (userAvatarUrl != null && userAvatarUrl!.isNotEmpty
+                                ? Image.network(
+                                    userAvatarUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => _buildFallbackAvatar(userName),
+                                  )
+                                : _buildFallbackAvatar(userName))
+                            : _buildGuestAvatar(),
                       ),
                     ),
                     const SizedBox(width: 10),
 
                     // User Name & Location Dropdown
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Hello, $userName',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.heading2.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.darkText,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Text('👋', style: TextStyle(fontSize: 14)),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  locationText,
+                      child: GestureDetector(
+                        onTap: onProfileTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  isLoggedIn ? 'Hello, $userName' : 'Welcome to Gosika',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    fontSize: 11,
-                                    color: AppColors.secondaryText,
-                                    fontWeight: FontWeight.w500,
+                                  style: AppTextStyles.heading2.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.darkText,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 2),
-                              const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.secondaryText, size: 16),
-                            ],
-                          ),
-                        ],
+                                if (isLoggedIn) ...[
+                                  const SizedBox(width: 4),
+                                  const Text('👋', style: TextStyle(fontSize: 14)),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    isLoggedIn ? locationText : 'Sign In / Register',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      fontSize: 11,
+                                      color: isLoggedIn ? AppColors.secondaryText : AppColors.primaryOrange,
+                                      fontWeight: isLoggedIn ? FontWeight.w500 : FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  isLoggedIn ? Icons.keyboard_arrow_down_rounded : Icons.chevron_right_rounded,
+                                  color: isLoggedIn ? AppColors.secondaryText : AppColors.primaryOrange,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
 
@@ -1142,6 +1177,18 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
     );
   }
 
+  Widget _buildGuestAvatar() {
+    return Container(
+      color: AppColors.primaryOrange.withValues(alpha: 0.15),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.person_outline_rounded,
+        color: AppColors.primaryOrange,
+        size: 22,
+      ),
+    );
+  }
+
   Widget _buildFallbackAvatar(String name) {
     final parts = name.trim().split(' ').where((p) => p.isNotEmpty).toList();
     final initials = parts.length >= 2
@@ -1163,6 +1210,7 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
     return topPadding != oldDelegate.topPadding ||
         userName != oldDelegate.userName ||
         locationText != oldDelegate.locationText ||
+        isLoggedIn != oldDelegate.isLoggedIn ||
         userAvatarUrl != oldDelegate.userAvatarUrl ||
         notificationCount != oldDelegate.notificationCount;
   }

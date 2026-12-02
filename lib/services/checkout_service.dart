@@ -6,86 +6,165 @@ class CheckoutService {
 
   CheckoutService(this._apiClient);
 
-  Future<CheckoutSummary> getSummary(List<String> itemIds) async {
-    final response = await _apiClient.dio.get('/checkout/summary', queryParameters: {
-      'items[]': itemIds,
-    });
-    return CheckoutSummary.fromJson(response.data['data']);
+  Future<CheckoutSummary> getSummary(List<String> itemIds, {String? couponCode}) async {
+    try {
+      final response = await _apiClient.dio.get('/checkout/summary', queryParameters: {
+        'items': itemIds.join(','),
+        if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode,
+      });
+      return CheckoutSummary.fromJson(response.data['data'] ?? response.data);
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
   }
 
-  Future<String> createSession({
-    required String addressId,
-    required List<String> itemIds,
-    String? couponCode,
-  }) async {
-    final response = await _apiClient.dio.post('/checkout', data: {
-      'address_id': addressId,
-      'item_ids': itemIds,
-      'coupon_code': couponCode,
-    });
-    return response.data['data']['id'];
-  }
-
-  Future<({String id, String orderNumber})> placeOrder({
-    required String checkoutSessionId,
+  Future<Map<String, dynamic>> createSession({
+    required String shippingAddressId,
+    String? billingAddressId,
     required String paymentMethod,
+    List<String>? itemIds,
+    String? couponCode,
+    bool skipAutoCoupon = false,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post('/checkout', data: {
+        'shipping_address_id': shippingAddressId,
+        'billing_address_id': billingAddressId ?? shippingAddressId,
+        'payment_method': paymentMethod,
+        if (itemIds != null && itemIds.isNotEmpty) 'item_ids': itemIds,
+        if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode,
+        'skip_auto_coupon': skipAutoCoupon,
+      });
+      return response.data['data'] ?? response.data;
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getSession(String sessionId) async {
+    try {
+      final response = await _apiClient.dio.get('/checkout/$sessionId');
+      return response.data['data'] ?? response.data;
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<Order> placeOrder({
+    required String checkoutSessionId,
     String? customerNotes,
   }) async {
-    final response = await _apiClient.dio.post('/orders', data: {
-      'checkout_session_id': checkoutSessionId,
-      'payment_method': paymentMethod,
-      'customer_notes': customerNotes,
-    });
-    final data = response.data['data'];
-    return (id: data['id'] as String, orderNumber: data['order_number'] as String);
+    try {
+      final response = await _apiClient.dio.post('/orders', data: {
+        'checkout_session_id': checkoutSessionId,
+        if (customerNotes != null && customerNotes.isNotEmpty) 'customer_notes': customerNotes,
+      });
+      final data = response.data['data'] ?? response.data;
+      return Order.fromJson(data as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
   }
 
-  Future<({String orderId, String? orderNumber, String? paymentUrl})> initiateCheckout({
+  Future<({String orderId, String? orderNumber, String? paymentUrl, Map<String, dynamic>? paymentForm})> initiateCheckout({
     required List<String> cartItemIds,
     required String shippingAddressId,
     required String billingAddressId,
     required String paymentMethod,
     String? deliveryInstructions,
+    String? couponCode,
   }) async {
     try {
-      final response = await _apiClient.dio.post('/checkout/initiate', data: {
-        'items': cartItemIds.map((id) => {'cart_item_id': id}).toList(),
-        'shipping_address_id': shippingAddressId,
-        'billing_address_id': billingAddressId,
-        'payment_method': paymentMethod,
-        'delivery_instructions': deliveryInstructions ?? '',
-      });
-      final data = response.data['data'] ?? response.data;
-      return (
-        orderId: (data['order_id'] ?? data['id'] ?? '').toString(),
-        orderNumber: (data['order_number'] ?? data['order_no'])?.toString(),
-        paymentUrl: data['payment_url']?.toString(),
+      final sessionData = await createSession(
+        shippingAddressId: shippingAddressId,
+        billingAddressId: billingAddressId,
+        paymentMethod: paymentMethod,
+        itemIds: cartItemIds,
+        couponCode: couponCode,
       );
-    } catch (_) {
-      final sessionId = await createSession(addressId: shippingAddressId, itemIds: cartItemIds);
-      final res = await placeOrder(checkoutSessionId: sessionId, paymentMethod: paymentMethod, customerNotes: deliveryInstructions);
-      return (
-        orderId: res.id,
-        orderNumber: res.orderNumber,
-        paymentUrl: null,
+      final sessionId = sessionData['id']?.toString() ?? '';
+      if (sessionId.isEmpty) {
+        throw Exception('Failed to create checkout session');
+      }
+
+      final order = await placeOrder(
+        checkoutSessionId: sessionId,
+        customerNotes: deliveryInstructions,
       );
+
+      String? paymentUrl;
+      Map<String, dynamic>? paymentForm;
+
+      if (paymentMethod != 'cod') {
+        try {
+          final paymentData = await initiatePayment(orderId: order.id, method: paymentMethod);
+          paymentUrl = paymentData['payment_url']?.toString();
+          if (paymentData['payment_form'] is Map<String, dynamic>) {
+            paymentForm = paymentData['payment_form'] as Map<String, dynamic>;
+          }
+        } catch (_) {}
+      }
+
+      return (
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        paymentUrl: paymentUrl,
+        paymentForm: paymentForm,
+      );
+    } catch (e) {
+      throw ApiClient.parseError(e);
     }
   }
 
   Future<Map<String, dynamic>> initiatePayment({
     required String orderId,
-    required String paymentMethod,
+    required String method,
+    String? successUrl,
+    String? failureUrl,
   }) async {
-    final response = await _apiClient.dio.post('/payments/initiate', data: {
-      'order_id': orderId,
-      'payment_method': paymentMethod,
-      'success_url': 'https://gosika.sital.info.np/payments/callback/success',
-      'failure_url': 'https://gosika.sital.info.np/payments/callback/failure',
-    });
-    return response.data['data'];
+    try {
+      final payload = <String, dynamic>{
+        'order_id': orderId,
+        'method': method,
+      };
+      if (successUrl != null && successUrl.isNotEmpty) {
+        payload['success_url'] = successUrl;
+      }
+      if (failureUrl != null && failureUrl.isNotEmpty) {
+        payload['failure_url'] = failureUrl;
+      }
+      final response = await _apiClient.dio.post('/payments/initiate', data: payload);
+      return response.data['data'] ?? response.data;
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getPaymentStatus(String paymentId) async {
+    try {
+      final response = await _apiClient.dio.get('/payments/$paymentId/status');
+      return response.data['data'] ?? response.data;
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyEsewaByOrder(String orderId) async {
+    try {
+      final response = await _apiClient.dio.post('/payments/esewa/verify-by-order', data: {
+        'order_id': orderId,
+      });
+      return response.data['data'] ?? response.data;
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
   }
 
   Future<void> verifyEsewa(String data) async {
-    await _apiClient.dio.post('/payments/esewa/callback', data: {'data': data});
+    try {
+      await _apiClient.dio.post('/payments/esewa/callback', data: {'data': data});
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
   }
 }

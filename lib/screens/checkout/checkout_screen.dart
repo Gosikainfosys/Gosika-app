@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:provider/provider.dart';
+import 'package:provider/provider.dart' as legacy_provider;
 import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/constants.dart';
+import '../../core/api_client.dart';
 import '../../core/payment_utils.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/address_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/catalog_provider.dart';
+import '../../providers/order_provider.dart';
+import '../../providers/review_provider.dart';
 import '../../models/address.dart';
 import '../../models/cart_item.dart';
+import '../../models/order.dart';
+import '../../models/platform_config.dart';
 import '../../services/checkout_service.dart';
+import '../../services/platform_service.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   final List<String>? selectedItemIds;
@@ -26,11 +33,29 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
-  CustomerAddress? _selectedAddress;
+  CustomerAddress? _selectedShippingAddress;
+  CustomerAddress? _selectedBillingAddress;
   String _selectedPayment = 'cod';
   bool _isPlacingOrder = false;
+  bool _isLoadingSummary = false;
+  bool _hasFetchedSummary = false;
+  String? _errorMessage;
+
+  CheckoutSummary? _summary;
+  PlatformConfig? _platformConfig;
+  bool _isLoadingConfig = true;
+
   final TextEditingController _couponController = TextEditingController();
   final TextEditingController _instructionsController = TextEditingController();
+  String? _appliedCoupon;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadConfigAndSummary();
+    });
+  }
 
   @override
   void dispose() {
@@ -39,7 +64,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     super.dispose();
   }
 
-  List<CartItem> _getFilteredItems(CartProvider cartState) {
+  Future<void> _loadConfigAndSummary() async {
+    setState(() => _isLoadingConfig = true);
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final platformService = PlatformService(apiClient);
+      final config = await platformService.getConfig();
+      if (mounted) {
+        setState(() {
+          _platformConfig = config;
+          if (!config.checkout.codEnabled && config.checkout.khaltiEnabled) {
+            _selectedPayment = 'khalti';
+          } else if (!config.checkout.codEnabled && config.checkout.esewaEnabled) {
+            _selectedPayment = 'esewa';
+          }
+        });
+      }
+    } catch (_) {
+      // Fallback default config if platform config fails
+    } finally {
+      if (mounted) setState(() => _isLoadingConfig = false);
+    }
+
+    final cartState = legacy_provider.Provider.of<CartProvider>(context, listen: false);
+    if (cartState.items.isEmpty) {
+      await cartState.fetchCart();
+    }
+    await _fetchSummary();
+  }
+
+  List<CartItem> _getCheckoutItems(CartProvider cartState) {
     if (widget.selectedItemIds != null && widget.selectedItemIds!.isNotEmpty) {
       return cartState.items.where((e) => widget.selectedItemIds!.contains(e.id)).toList();
     }
@@ -54,12 +108,55 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return total;
   }
 
+  Future<void> _fetchSummary() async {
+    if (_isLoadingSummary) return;
+    final cartState = legacy_provider.Provider.of<CartProvider>(context, listen: false);
+    final items = _getCheckoutItems(cartState);
+    if (items.isEmpty) return;
+
+    setState(() {
+      _isLoadingSummary = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final checkoutService = CheckoutService(apiClient);
+      final itemIds = items.map((e) => e.id).toList();
+
+      final summary = await checkoutService.getSummary(
+        itemIds,
+        couponCode: _appliedCoupon ?? (_couponController.text.trim().isNotEmpty ? _couponController.text.trim() : null),
+      );
+
+      if (mounted) {
+        setState(() {
+          _summary = summary;
+          _hasFetchedSummary = true;
+          _isLoadingSummary = false;
+          if (summary.couponCode != null && summary.couponCode!.isNotEmpty) {
+            _appliedCoupon = summary.couponCode;
+            _couponController.text = summary.couponCode!;
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = ApiClient.parseError(e);
+          _isLoadingSummary = false;
+          _hasFetchedSummary = true;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cartState = context.watch<CartProvider>();
+    final cartState = legacy_provider.Provider.of<CartProvider>(context);
     final addressesAsync = ref.watch(addressListProvider);
 
-    if (cartState.isLoading && cartState.items.isEmpty) {
+    if (cartState.isLoading && cartState.items.isEmpty && !_hasFetchedSummary) {
       return Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
@@ -77,9 +174,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     }
 
-    final checkoutItems = _getFilteredItems(cartState);
-    final subtotal = _calculateSubtotal(checkoutItems);
-    const double shippingFee = 0.0; // Free shipping default or calculated
+    final checkoutItems = _getCheckoutItems(cartState);
+
+    if (checkoutItems.isNotEmpty && _summary == null && !_isLoadingSummary && !_hasFetchedSummary) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fetchSummary();
+      });
+    }
+
+    if (checkoutItems.isEmpty && !_hasFetchedSummary) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+            onPressed: () => context.pop(),
+          ),
+          title: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(color: AppColors.primaryOrange),
+        ),
+      );
+    }
 
     if (checkoutItems.isEmpty) {
       return Scaffold(
@@ -99,7 +218,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             children: [
               const Icon(Icons.shopping_cart_outlined, size: 64, color: kMuted),
               const SizedBox(height: 12),
-              const Text('No items selected for checkout'),
+              const Text('No items selected for checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () => context.pop(),
@@ -111,6 +230,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
       );
     }
+
+    final displaySubtotal = _summary?.subtotal ?? _calculateSubtotal(checkoutItems);
+    final displayTotal = _summary?.grandTotal ?? displaySubtotal;
+    final displayDiscount = _summary?.discount ?? 0.0;
+    final displayDelivery = _summary?.deliveryCharge ?? 0.0;
+    final displayTax = _summary?.tax ?? 0.0;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -125,6 +250,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           'Checkout',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: kNavy),
+            onPressed: _fetchSummary,
+            tooltip: 'Refresh Summary',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -132,6 +264,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(_errorMessage!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+
             // 1. Selected Items Summary
             _buildSectionTitle('Order Items (${checkoutItems.length})'),
             const SizedBox(height: 8),
@@ -155,7 +308,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             height: 44,
                             child: item.image != null && item.image!.isNotEmpty
                                 ? CachedNetworkImage(
-                                    imageUrl: item.image!,
+                                    imageUrl: ApiClient.apiImage(item.image),
                                     fit: BoxFit.cover,
                                     placeholder: (context, url) => Container(color: Colors.grey[200]),
                                     errorWidget: (context, url, err) => const Icon(Icons.image, size: 20),
@@ -171,7 +324,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                         subtitle: Text('Qty: ${item.quantity} × ${formatNPR(item.unitPrice)}', style: const TextStyle(fontSize: 11)),
                         trailing: Text(
-                          formatNPR(item.totalPrice > 0 ? item.totalPrice : (item.unitPrice * item.quantity)),
+                          formatNPR(item.totalPrice),
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryOrange),
                         ),
                       ),
@@ -183,16 +336,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
             const SizedBox(height: 24),
 
-            // 2. Delivery Address Section
-            _buildSectionTitle('Delivery Address', onActionTap: () {
-              context.push('/checkout/address/new');
-            }, actionText: 'Change'),
+            // 2. Shipping Address Section
+            _buildSectionTitle('Shipping Address', onActionTap: () async {
+              await context.push('/checkout/address/new');
+              ref.invalidate(addressListProvider);
+            }, actionText: 'Add New'),
             const SizedBox(height: 8),
             addressesAsync.when(
               data: (list) {
                 if (list.isEmpty) return _buildAddAddressCta();
-                _selectedAddress ??= list.firstWhere((e) => e.isDefault, orElse: () => list.first);
-                return _buildAddressCard(_selectedAddress!);
+                _selectedShippingAddress ??= list.firstWhere((e) => e.isDefault, orElse: () => list.first);
+                return Column(
+                  children: [
+                    _buildAddressCard(_selectedShippingAddress!, isShipping: true),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => _showAddressSelectorModal(list, isShipping: true),
+                        child: const Text('Change Shipping Address', style: TextStyle(fontSize: 12, color: AppColors.primaryOrange)),
+                      ),
+                    ),
+                  ],
+                );
               },
               loading: () => Container(
                 height: 70,
@@ -202,32 +368,119 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ),
               error: (e, s) => Text('Failed to load addresses: $e', style: const TextStyle(color: Colors.red, fontSize: 12)),
             ),
+            const SizedBox(height: 16),
+
+            // Billing Address Section (Optional)
+            _buildSectionTitle('Billing Address (Optional)'),
+            const SizedBox(height: 8),
+            addressesAsync.when(
+              data: (list) {
+                if (list.isEmpty) return const SizedBox.shrink();
+                _selectedBillingAddress ??= _selectedShippingAddress;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _selectedBillingAddress == null
+                        ? TextButton.icon(
+                            onPressed: () => setState(() => _selectedBillingAddress = _selectedShippingAddress),
+                            icon: const Icon(Icons.add, size: 16),
+                            label: const Text('Use separate billing address'),
+                          )
+                        : Column(
+                            children: [
+                              _buildAddressCard(_selectedBillingAddress!, isShipping: false),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  TextButton(
+                                    onPressed: () => setState(() => _selectedBillingAddress = null),
+                                    child: const Text('Same as shipping address', style: TextStyle(fontSize: 12)),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => _showAddressSelectorModal(list, isShipping: false),
+                                    child: const Text('Change', style: TextStyle(fontSize: 12, color: AppColors.primaryOrange)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                  ],
+                );
+              },
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+            ),
             const SizedBox(height: 24),
 
             // 3. Payment Method Section
             _buildSectionTitle('Payment Method'),
             const SizedBox(height: 8),
-            _buildPaymentMethodOption(
-              id: 'cod',
-              title: 'Cash on Delivery (COD)',
-              subtitle: 'Pay with cash upon delivery',
-              icon: Icons.payments_outlined,
-            ),
-            _buildPaymentMethodOption(
-              id: 'esewa',
-              title: 'eSewa Mobile Wallet',
-              subtitle: 'Pay securely via eSewa',
-              customIcon: paymentMethodIcon('esewa'),
-            ),
-            _buildPaymentMethodOption(
-              id: 'khalti',
-              title: 'Khalti Mobile Wallet',
-              subtitle: 'Pay securely via Khalti',
-              customIcon: paymentMethodIcon('khalti'),
+            if (_isLoadingConfig)
+              const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+            else ...[
+              if (_isCodAllowed())
+                _buildPaymentMethodOption(
+                  id: 'cod',
+                  title: 'Cash on Delivery (COD)',
+                  subtitle: 'Pay with cash upon delivery',
+                  icon: Icons.payments_outlined,
+                ),
+              if (_isEsewaAllowed())
+                _buildPaymentMethodOption(
+                  id: 'esewa',
+                  title: 'eSewa Mobile Wallet',
+                  subtitle: 'Pay securely via eSewa',
+                  customIcon: paymentMethodIcon('esewa'),
+                ),
+              if (_isKhaltiAllowed())
+                _buildPaymentMethodOption(
+                  id: 'khalti',
+                  title: 'Khalti Mobile Wallet',
+                  subtitle: 'Pay securely via Khalti',
+                  customIcon: paymentMethodIcon('khalti'),
+                ),
+            ],
+            const SizedBox(height: 24),
+
+            // 4. Coupon Code Section
+            _buildSectionTitle('Promo Code / Coupon'),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _couponController,
+                    decoration: InputDecoration(
+                      hintText: 'Enter coupon code',
+                      hintStyle: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                      fillColor: Colors.grey[50],
+                      filled: true,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _isLoadingSummary ? null : () {
+                    setState(() => _appliedCoupon = _couponController.text.trim());
+                    _fetchSummary();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kNavy,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('Apply'),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
 
-            // 4. Instructions
+            // 5. Instructions
             _buildSectionTitle('Delivery Instructions (Optional)'),
             const SizedBox(height: 8),
             TextField(
@@ -244,7 +497,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
             const SizedBox(height: 24),
 
-            // 5. Price Breakdown Summary
+            // 6. Price Breakdown Summary (Authoritative from Server with Fallback)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -252,19 +505,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.grey.shade200),
               ),
-              child: Column(
-                children: [
-                  _buildSummaryRow('Items Subtotal', formatNPR(subtotal)),
-                  const SizedBox(height: 6),
-                  _buildSummaryRow('Shipping Fee', formatNPR(shippingFee)),
-                  const Divider(height: 20),
-                  _buildSummaryRow(
-                    'Total Payable',
-                    formatNPR(subtotal + shippingFee),
-                    isTotal: true,
-                  ),
-                ],
-              ),
+              child: _isLoadingSummary
+                  ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+                  : Column(
+                      children: [
+                        _buildSummaryRow('Items Subtotal', formatNPR(displaySubtotal)),
+                        if (displayDiscount > 0) ...[
+                          const SizedBox(height: 6),
+                          _buildSummaryRow('Discount / Coupon', '- ${formatNPR(displayDiscount)}', isDiscount: true),
+                        ],
+                        const SizedBox(height: 6),
+                        _buildSummaryRow('Delivery Charge', formatNPR(displayDelivery)),
+                        if (displayTax > 0) ...[
+                          const SizedBox(height: 6),
+                          _buildSummaryRow('Tax', formatNPR(displayTax)),
+                        ],
+                        const Divider(height: 20),
+                        _buildSummaryRow(
+                          'Total Payable',
+                          formatNPR(displayTotal),
+                          isTotal: true,
+                        ),
+                      ],
+                    ),
             ),
             const SizedBox(height: 32),
           ],
@@ -291,7 +554,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 children: [
                   const Text('Total Amount', style: TextStyle(fontSize: 11, color: kMuted)),
                   Text(
-                    formatNPR(subtotal + shippingFee),
+                    formatNPR(displayTotal),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryOrange),
                   ),
                 ],
@@ -302,7 +565,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryOrange,
                   foregroundColor: Colors.white,
-                  minimumSize: const Size(130, 48),
+                  minimumSize: const Size(140, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
@@ -320,6 +583,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
       ),
     );
+  }
+
+  bool _isCodAllowed() {
+    if (_platformConfig != null && !_platformConfig!.checkout.codEnabled) return false;
+    if (_summary != null && _summary!.availablePaymentMethods.isNotEmpty) {
+      return _summary!.availablePaymentMethods.contains('cod');
+    }
+    return true;
+  }
+
+  bool _isEsewaAllowed() {
+    if (_platformConfig != null && !_platformConfig!.checkout.esewaEnabled) return false;
+    if (_summary != null && _summary!.availablePaymentMethods.isNotEmpty) {
+      return _summary!.availablePaymentMethods.contains('esewa');
+    }
+    return true;
+  }
+
+  bool _isKhaltiAllowed() {
+    if (_platformConfig != null && !_platformConfig!.checkout.khaltiEnabled) return false;
+    if (_summary != null && _summary!.availablePaymentMethods.isNotEmpty) {
+      return _summary!.availablePaymentMethods.contains('khalti');
+    }
+    return true;
   }
 
   Widget _buildSectionTitle(String title, {VoidCallback? onActionTap, String? actionText}) {
@@ -340,7 +627,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Widget _buildAddAddressCta() {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => context.push('/checkout/address/new'),
+      onTap: () async {
+        await context.push('/checkout/address/new');
+        ref.invalidate(addressListProvider);
+      },
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -360,7 +650,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _buildAddressCard(CustomerAddress addr) {
+  Widget _buildAddressCard(CustomerAddress addr, {required bool isShipping}) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -398,6 +688,60 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showAddressSelectorModal(List<CustomerAddress> addresses, {required bool isShipping}) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(isShipping ? 'Select Shipping Address' : 'Select Billing Address', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: kNavy)),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ListView.separated(
+                itemCount: addresses.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (_, i) {
+                  final addr = addresses[i];
+                  return InkWell(
+                    onTap: () {
+                      setState(() {
+                        if (isShipping) {
+                          _selectedShippingAddress = addr;
+                        } else {
+                          _selectedBillingAddress = addr;
+                        }
+                      });
+                      Navigator.pop(ctx);
+                      _fetchSummary();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(addr.fullName ?? 'Address', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text(addr.fullDisplayAddress, style: const TextStyle(fontSize: 12, color: kMuted)),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -456,7 +800,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isTotal = false}) {
+  Widget _buildSummaryRow(String label, String value, {bool isTotal = false, bool isDiscount = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -473,7 +817,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           style: TextStyle(
             fontSize: isTotal ? 16 : 12,
             fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
-            color: isTotal ? AppColors.primaryOrange : kNavy,
+            color: isTotal
+                ? AppColors.primaryOrange
+                : (isDiscount ? Colors.green.shade700 : kNavy),
           ),
         ),
       ],
@@ -481,47 +827,119 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Future<void> _handlePlaceOrder(List<CartItem> items) async {
-    if (_selectedAddress == null) {
+    if (_selectedShippingAddress == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select or add a delivery address.')),
       );
       return;
     }
 
-    setState(() => _isPlacingOrder = true);
+    setState(() {
+      _isPlacingOrder = true;
+      _errorMessage = null;
+    });
+
     try {
       final cartItemIds = items.map((e) => e.id).toList();
-      final checkoutService = CheckoutService(await ref.read(apiClientProvider));
+      final checkoutService = CheckoutService(ref.read(apiClientProvider));
 
-      final result = await checkoutService.initiateCheckout(
-        cartItemIds: cartItemIds,
-        shippingAddressId: _selectedAddress!.id,
-        billingAddressId: _selectedAddress!.id,
+      // 1. Create Checkout Session
+      final sessionData = await checkoutService.createSession(
+        shippingAddressId: _selectedShippingAddress!.id,
+        billingAddressId: _selectedBillingAddress?.id ?? _selectedShippingAddress!.id,
         paymentMethod: _selectedPayment,
-        deliveryInstructions: _instructionsController.text.trim(),
+        itemIds: cartItemIds,
+        couponCode: _appliedCoupon,
+      );
+
+      final sessionId = sessionData['id']?.toString() ?? '';
+      if (sessionId.isEmpty) {
+        throw Exception('Invalid checkout session ID received from server.');
+      }
+
+      // 2. Place Order using Checkout Session ID
+      final order = await checkoutService.placeOrder(
+        checkoutSessionId: sessionId,
+        customerNotes: _instructionsController.text.trim().isNotEmpty ? _instructionsController.text.trim() : null,
       );
 
       if (mounted) {
-        context.read<CartProvider>().fetchCart();
+        legacy_provider.Provider.of<CartProvider>(context, listen: false).fetchCart();
+        ref.invalidate(productDetailProvider);
+        ref.invalidate(allProductsProvider);
+        ref.invalidate(featuredProductsProvider);
+        ref.invalidate(productListProvider);
+        ref.invalidate(orderListProvider);
+        ref.invalidate(pendingReviewsProvider);
+        ref.invalidate(customerReviewsProvider);
+      }
 
-        if (_selectedPayment == 'cod' || result.paymentUrl == null) {
-          context.go('/checkout/success', extra: result.orderNumber ?? result.orderId);
-        } else {
+      if (_selectedPayment == 'cod') {
+        if (mounted) {
+          context.go('/checkout/success', extra: order);
+        }
+        return;
+      }
+
+      // 3. Initiate Online Payment (eSewa / Khalti)
+      Map<String, dynamic>? paymentData;
+      try {
+        paymentData = await checkoutService.initiatePayment(
+          orderId: order.id,
+          method: _selectedPayment,
+        );
+      } catch (e) {
+        if (mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Order Placed - Payment Pending'),
+              content: Text('Your order #${order.orderNumber} has been saved, but payment initiation encountered an issue:\n${ApiClient.parseError(e)}\n\nYou can retry payment anytime from your order details.'),
+              actions: [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryOrange, foregroundColor: Colors.white),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.go('/orders/${order.id}');
+                  },
+                  child: const Text('View Order Details'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
+
+      final paymentUrl = paymentData['payment_title']?.toString() ?? paymentData['payment_url']?.toString();
+      final paymentForm = paymentData['payment_form'] is Map ? paymentData['payment_form'] as Map<String, dynamic> : null;
+
+      if (mounted) {
+        if (paymentUrl != null || paymentForm != null) {
           context.push('/checkout/payment', extra: {
-            'orderId': result.orderId,
+            'orderId': order.id,
             'method': _selectedPayment,
-            'paymentUrl': result.paymentUrl,
+            'paymentUrl': paymentUrl,
+            'paymentForm': paymentForm,
           });
+        } else {
+          context.go('/orders/${order.id}');
         }
       }
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _errorMessage = ApiClient.parseError(e);
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Checkout failed: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(_errorMessage!), backgroundColor: Colors.red),
         );
       }
     } finally {
-      if (mounted) setState(() => _isPlacingOrder = false);
+      if (mounted) {
+        setState(() => _isPlacingOrder = false);
+      }
     }
   }
 }

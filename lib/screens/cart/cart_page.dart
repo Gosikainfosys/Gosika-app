@@ -16,18 +16,45 @@ class CartPage extends StatefulWidget {
 
 class _CartPageState extends State<CartPage> {
   final Set<String> _loadingItems = {};
+  final Set<String> _selectedItemIds = {};
+  bool _initializedSelection = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<CartProvider>().fetchCart();
+      if (mounted) {
+        context.read<CartProvider>().fetchCart().then((_) {
+          _selectAll(context.read<CartProvider>().items);
+        });
+      }
+    });
+  }
+
+  void _selectAll(List<CartItem> items) {
+    setState(() {
+      _selectedItemIds.clear();
+      for (var item in items) {
+        _selectedItemIds.add(item.id);
+      }
+      _initializedSelection = true;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+
+    if (_initializedSelection && cart.items.isNotEmpty) {
+      // Ensure any new items are selected by default if not present
+      for (var item in cart.items) {
+        if (!_selectedItemIds.contains(item.id)) {
+          _selectedItemIds.add(item.id);
+        }
+      }
+      // Remove stale items
+      _selectedItemIds.removeWhere((id) => !cart.items.any((i) => i.id == id));
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -44,12 +71,26 @@ class _CartPageState extends State<CartPage> {
           ),
         ),
         actions: [
-          if (cart.items.isNotEmpty)
+          if (cart.items.isNotEmpty) ...[
+            TextButton(
+              onPressed: () {
+                if (_selectedItemIds.length == cart.items.length) {
+                  setState(() => _selectedItemIds.clear());
+                } else {
+                  _selectAll(cart.items);
+                }
+              },
+              child: Text(
+                _selectedItemIds.length == cart.items.length ? 'Deselect All' : 'Select All',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryOrange),
+              ),
+            ),
             TextButton.icon(
               icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
               label: const Text('Clear', style: TextStyle(color: Colors.red, fontSize: 13)),
               onPressed: _confirmClear,
             ),
+          ],
         ],
       ),
       body: cart.isLoading && cart.items.isEmpty
@@ -63,7 +104,10 @@ class _CartPageState extends State<CartPage> {
                         Expanded(
                           child: RefreshIndicator(
                             color: AppColors.primaryOrange,
-                            onRefresh: () => context.read<CartProvider>().fetchCart(),
+                            onRefresh: () async {
+                              await context.read<CartProvider>().fetchCart();
+                              if (mounted) _selectAll(context.read<CartProvider>().items);
+                            },
                             child: ListView.separated(
                               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                               itemCount: cart.items.length,
@@ -80,6 +124,7 @@ class _CartPageState extends State<CartPage> {
 
   Widget _buildItem(CartItem item) {
     final isLoading = _loadingItems.contains(item.id);
+    final isSelected = _selectedItemIds.contains(item.id);
 
     return Dismissible(
       key: ValueKey('cart_page_item_${item.id}'),
@@ -101,6 +146,7 @@ class _CartPageState extends State<CartPage> {
         ),
       ),
       onDismissed: (_) {
+        setState(() => _selectedItemIds.remove(item.id));
         context.read<CartProvider>().removeItem(item.id);
       },
       child: Container(
@@ -108,7 +154,7 @@ class _CartPageState extends State<CartPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: isSelected ? AppColors.primaryOrange.withValues(alpha: 0.5) : Colors.grey.shade200),
           boxShadow: const [
             BoxShadow(
               color: Color(0x08000000),
@@ -118,14 +164,27 @@ class _CartPageState extends State<CartPage> {
           ],
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            Checkbox(
+              value: isSelected,
+              activeColor: AppColors.primaryOrange,
+              onChanged: (val) {
+                setState(() {
+                  if (val == true) {
+                    _selectedItemIds.add(item.id);
+                  } else {
+                    _selectedItemIds.remove(item.id);
+                  }
+                });
+              },
+            ),
             // Product Thumbnail Image
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: SizedBox(
-                width: 80,
-                height: 80,
+                width: 70,
+                height: 70,
                 child: item.image != null && item.image!.trim().isNotEmpty
                     ? CachedNetworkImage(
                         imageUrl: ApiClient.apiImage(item.image),
@@ -239,16 +298,21 @@ class _CartPageState extends State<CartPage> {
 
   Widget _placeholder() {
     return Container(
-      width: 80,
-      height: 80,
+      width: 70,
+      height: 70,
       color: Colors.grey[100],
       child: Icon(Icons.image_outlined, color: Colors.grey[400]),
     );
   }
 
   Widget _buildSummary(CartProvider cart) {
+    final selectedCount = _selectedItemIds.length;
+    final selectedSubtotal = cart.items
+        .where((i) => _selectedItemIds.contains(i.id))
+        .fold(0.0, (sum, i) => sum + i.totalPrice);
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100), // Bottom padding for floating nav
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -267,11 +331,11 @@ class _CartPageState extends State<CartPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Subtotal (${cart.itemCount} items)',
+                'Selected Subtotal ($selectedCount/${cart.itemCount} items)',
                 style: TextStyle(color: Colors.grey[600], fontSize: 14, fontWeight: FontWeight.w500),
               ),
               Text(
-                'NPR ${cart.subtotal.toStringAsFixed(2)}',
+                'NPR ${selectedSubtotal.toStringAsFixed(2)}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
@@ -291,10 +355,16 @@ class _CartPageState extends State<CartPage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
-              onPressed: () => context.push('/checkout'),
-              child: const Text(
-                'Proceed to Checkout →',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              onPressed: selectedCount == 0
+                  ? null
+                  : () {
+                      context.push('/checkout', extra: {
+                        'selectedItemIds': _selectedItemIds.toList(),
+                      });
+                    },
+              child: Text(
+                'Proceed to Checkout ($selectedCount) →',
+                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -386,6 +456,7 @@ class _CartPageState extends State<CartPage> {
 
   Future<void> _remove(String itemId) async {
     try {
+      setState(() => _selectedItemIds.remove(itemId));
       await context.read<CartProvider>().removeItem(itemId);
     } catch (e) {
       if (mounted) {
@@ -415,6 +486,7 @@ class _CartPageState extends State<CartPage> {
       ),
     );
     if (confirm == true && mounted) {
+      setState(() => _selectedItemIds.clear());
       context.read<CartProvider>().clearCart();
     }
   }
