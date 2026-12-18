@@ -85,6 +85,7 @@ class CatalogService {
     final Map<String, dynamic> queryParams = {
       'page': page,
       'per_page': perPage,
+      'availability[]': ['in_stock', 'low_stock'],
     };
 
     if (filters != null) {
@@ -99,11 +100,23 @@ class CatalogService {
 
     final response = await _apiClient.dio.get('/products', queryParameters: queryParams);
 
-    final List data = response.data['data'] ?? [];
-    final meta = PaginationMeta.fromJson(response.data['meta'] ?? {});
+    List rawList = [];
+    final resData = response.data;
+    if (resData is Map) {
+      if (resData['data'] is List) {
+        rawList = resData['data'];
+      } else if (resData['data'] is Map && resData['data']['data'] is List) {
+        rawList = resData['data']['data'];
+      }
+    } else if (resData is List) {
+      rawList = resData;
+    }
+
+    final products = rawList.map((e) => Product.fromJson(Map<String, dynamic>.from(e as Map))).where((p) => p.isEligible).toList();
+    final meta = PaginationMeta.fromJson(response.data is Map ? (response.data['meta'] ?? {}) : {});
 
     return PaginatedResponse(
-      data: data.map((e) => Product.fromJson(e)).toList(),
+      data: products,
       meta: meta,
     );
   }
@@ -122,7 +135,11 @@ class CatalogService {
       } else {
         throw Exception('Invalid product response format');
       }
-      return Product.fromJson(jsonMap);
+      final product = Product.fromJson(jsonMap);
+      if (!product.isEligible) {
+        throw Exception('Product is currently unavailable, unpublished, or out of stock.');
+      }
+      return product;
     } catch (e) {
       throw ApiClient.parseError(e);
     }
@@ -134,9 +151,20 @@ class CatalogService {
         'category': categorySlugOrId,
         'page': 1,
         'per_page': 8,
+        'availability[]': ['in_stock', 'low_stock'],
       });
-      final List data = response.data['data'] ?? [];
-      final products = data.map((e) => Product.fromJson(e)).toList();
+      List rawList = [];
+      final resData = response.data;
+      if (resData is Map) {
+        if (resData['data'] is List) {
+          rawList = resData['data'];
+        } else if (resData['data'] is Map && resData['data']['data'] is List) {
+          rawList = resData['data']['data'];
+        }
+      } else if (resData is List) {
+        rawList = resData;
+      }
+      final products = rawList.map((e) => Product.fromJson(Map<String, dynamic>.from(e as Map))).where((p) => p.isEligible).toList();
       if (excludeUuid != null && excludeUuid.isNotEmpty) {
         return products.where((p) => p.id != excludeUuid).toList();
       }

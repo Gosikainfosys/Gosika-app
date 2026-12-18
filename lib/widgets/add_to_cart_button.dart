@@ -118,8 +118,8 @@ class _AddToCartButtonState extends ConsumerState<AddToCartButton> {
             p.Provider.of<CartProvider>(context, listen: false).addItem(
                   widget.product,
                   quantity: selectedQty,
-                  variantId: selectedV?.id,
-                  variantName: selectedV?.name,
+                  variantId: selectedV.id,
+                  variantName: selectedV.name,
                 );
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(

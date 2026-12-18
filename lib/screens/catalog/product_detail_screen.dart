@@ -43,8 +43,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   int _quantity = 1;
   ProductVariant? _selectedVariant;
   final PageController _pageController = PageController();
-  final GlobalKey _imageKey = GlobalKey();
-  final GlobalKey _cartIconKey = GlobalKey();
 
   bool _isWishlisted = false;
   bool _isCheckingWishlist = false;
@@ -104,6 +102,51 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       rating: p.ratingAvg > 0 ? p.ratingAvg : 4.6,
       reviewsCount: p.ratingCount > 0 ? p.ratingCount : 90,
       originalProduct: p,
+    );
+  }
+
+  Widget _buildRichDescription(String htmlText) {
+    String decoded = htmlText
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&nbsp;', ' ');
+
+    final lines = decoded.split(RegExp(r'(<\/p>|<\/li>|<br\s*\/?>)'));
+
+    List<Widget> widgets = [];
+    for (var line in lines) {
+      final cleanLine = line.replaceAll(RegExp(r'<[^>]*>'), '').trim();
+      if (cleanLine.isNotEmpty) {
+        if (line.contains('<li>') || line.contains('<ul>')) {
+          widgets.add(Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('• ', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryOrange)),
+                Expanded(child: Text(cleanLine, style: TextStyle(color: Colors.grey[700], fontSize: 13, height: 1.4))),
+              ],
+            ),
+          ));
+        } else {
+          widgets.add(Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(cleanLine, style: TextStyle(color: Colors.grey[700], fontSize: 13, height: 1.4)),
+          ));
+        }
+      }
+    }
+
+    if (widgets.isEmpty) {
+      widgets.add(Text(decoded.replaceAll(RegExp(r'<[^>]*>'), ''), style: TextStyle(color: Colors.grey[700], height: 1.4, fontSize: 13)));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
     );
   }
 
@@ -187,7 +230,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                // Photo picker preview
                 if (selectedPhotos.isNotEmpty) ...[
                   SizedBox(
                     height: 70,
@@ -305,12 +347,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final isLoading = productAsync.isLoading && product == null;
     final hasError = productAsync.hasError && product == null;
 
-    final categorySlugOrId = product?.categoryId ?? product?.category?.slug ?? 'all';
-    final relatedAsync = ref.watch(relatedProductsProvider((category: categorySlugOrId, productId: widget.productId)));
-    final relatedProducts = relatedAsync.valueOrNull ?? [];
-
-    final reviewsAsync = ref.watch(productReviewsProvider(widget.productId));
-
     if (isLoading) {
       return Scaffold(
         backgroundColor: Colors.white,
@@ -328,7 +364,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       );
     }
 
-    if (hasError || product == null) {
+    if (hasError || product == null || !product.isEligible) {
       return Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
@@ -345,11 +381,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.shopping_bag_outlined, size: 54, color: AppColors.primaryOrange),
+                const Icon(Icons.block_outlined, size: 54, color: Colors.red),
                 const SizedBox(height: 16),
-                Text(
-                  hasError ? 'Failed to load product details' : 'Product not found',
-                  style: const TextStyle(color: kNavy, fontSize: 16, fontWeight: FontWeight.bold),
+                const Text(
+                  'Product is unavailable, unpublished, or out of stock.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: kNavy, fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(
@@ -358,8 +395,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  onPressed: () => ref.invalidate(productDetailProvider(widget.productId)),
-                  child: const Text('Retry'),
+                  onPressed: () => context.pop(),
+                  child: const Text('Go Back'),
                 ),
               ],
             ),
@@ -367,6 +404,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         ),
       );
     }
+
+    final categorySlugOrId = product.categoryId ?? product.category?.slug ?? 'all';
+    final relatedAsync = ref.watch(relatedProductsProvider((category: categorySlugOrId, productId: widget.productId)));
+    final relatedProducts = relatedAsync.valueOrNull ?? [];
+
+    final reviewsAsync = ref.watch(productReviewsProvider(widget.productId));
 
     if (_selectedVariant == null && product.variants.isNotEmpty) {
       _selectedVariant = product.variants.firstWhere((v) => v.isDefault, orElse: () => product.variants.first);
@@ -387,7 +430,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     }
 
     final int safeImageIndex = _selectedImageIndex.clamp(0, imageList.length - 1);
-    final String currentImageUrl = imageList[safeImageIndex];
 
     final double currentPrice = (_selectedVariant?.price ?? product.price).clamp(0.0, 99999999.0);
     final double comparePrice = (_selectedVariant?.compareAtPrice ?? product.compareAtPrice ?? (currentPrice > 0 ? currentPrice * 1.25 : 1000.0)).clamp(0.0, 99999999.0);
@@ -399,6 +441,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final storeLocation = product.store?['location']?.toString();
     final int stockQty = _selectedVariant?.quantity ?? product.quantity;
     final bool isOutOfStock = (_selectedVariant?.stockStatus ?? product.stockStatus) == 'out_of_stock' || stockQty <= 0;
+
+    if (stockQty > 0 && _quantity > stockQty) {
+      _quantity = stockQty;
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -720,6 +766,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 onPressed: () {
                                   if (stockQty <= 0 || _quantity < stockQty) {
                                     setState(() => _quantity++);
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Only $stockQty items available in stock.')),
+                                    );
                                   }
                                 },
                               ),
@@ -733,10 +783,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     // 8. Description Section
                     const Text('Description', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: kNavy)),
                     const SizedBox(height: 6),
-                    Text(
-                      product.description ?? product.shortDescription ?? 'High-quality authentic product sourced from verified sellers in Nepal.',
-                      style: TextStyle(color: Colors.grey[700], height: 1.4, fontSize: 13),
-                    ),
+                    _buildRichDescription(product.description ?? product.shortDescription ?? 'High-quality authentic product sourced from verified sellers in Nepal.'),
                     const SizedBox(height: 20),
 
                     // 9. Specifications Section (if specifications exist)
@@ -753,12 +800,25 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         child: Column(
                           children: product.specifications.entries.map((e) {
                             return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.symmetric(vertical: 6),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(e.key, style: TextStyle(fontSize: 13, color: Colors.grey[600], fontWeight: FontWeight.w500)),
-                                  Text(e.value?.toString() ?? '', style: const TextStyle(fontSize: 13, color: kNavy, fontWeight: FontWeight.bold)),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      e.key,
+                                      style: TextStyle(fontSize: 13, color: Colors.grey[600], fontWeight: FontWeight.w500),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Text(
+                                      e.value?.toString() ?? '',
+                                      style: const TextStyle(fontSize: 13, color: kNavy, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
                                 ],
                               ),
                             );
@@ -929,7 +989,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               ),
 
             const SliverToBoxAdapter(
-              child: SizedBox(height: 90),
+              child: SizedBox(height: 120),
             ),
           ],
         ),
@@ -950,8 +1010,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   height: 48,
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryOrange,
-                      side: const BorderSide(color: AppColors.primaryOrange, width: 1.5),
+                      foregroundColor: isOutOfStock ? Colors.grey : AppColors.primaryOrange,
+                      side: BorderSide(color: isOutOfStock ? Colors.grey.shade300 : AppColors.primaryOrange, width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: isOutOfStock || _isActionInProgress ? null : () async {
@@ -979,8 +1039,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         if (mounted) setState(() => _isActionInProgress = false);
                       }
                     },
-                    icon: const Icon(Icons.shopping_cart_outlined, size: 18),
-                    label: const Text('Add to Cart', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                    icon: Icon(Icons.shopping_cart_outlined, size: 18, color: isOutOfStock ? Colors.grey : AppColors.primaryOrange),
+                    label: Text(isOutOfStock ? 'Out of Stock' : 'Add to Cart', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isOutOfStock ? Colors.grey : AppColors.primaryOrange)),
                   ),
                 ),
               ),
@@ -990,14 +1050,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   height: 48,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryOrange,
+                      backgroundColor: isOutOfStock ? Colors.grey.shade300 : AppColors.primaryOrange,
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.flash_on_rounded, color: Colors.white, size: 18),
-                    label: const Text(
-                      'Buy Now',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    label: Text(
+                      isOutOfStock ? 'Unavailable' : 'Buy Now',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     onPressed: isOutOfStock || _isActionInProgress ? null : () async {
                       setState(() => _isActionInProgress = true);

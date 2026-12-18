@@ -26,6 +26,12 @@ class Product {
   final Map<String, dynamic>? brand;
   final Map<String, dynamic>? store;
 
+  bool get isEligible {
+    final s = status.toLowerCase();
+    final ss = stockStatus.toLowerCase();
+    return s == 'published' && (ss == 'in_stock' || ss == 'low_stock');
+  }
+
   Product({
     required this.id,
     this.productCode,
@@ -110,7 +116,7 @@ class Product {
           : null,
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
       stockStatus: json['stock_status']?.toString() ?? 'in_stock',
-      image: primaryImg ?? (parsedImages.isNotEmpty ? parsedImages.first : null),
+      image: primaryImg.isNotEmpty ? primaryImg : (parsedImages.isNotEmpty ? parsedImages.first : null),
       images: parsedImages,
       variants: (json['variants'] as List?)
               ?.map((e) => ProductVariant.fromJson(e is Map ? Map<String, dynamic>.from(e) : {}))
