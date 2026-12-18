@@ -68,8 +68,9 @@ class _AddToCartButtonState extends ConsumerState<AddToCartButton> {
         return ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: inCart ? Colors.green : const Color(0xFFF97316),
-            minimumSize: Size(widget.fullWidth ? double.infinity : 120, widget.compact ? 36 : 48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            minimumSize: Size(widget.fullWidth ? double.infinity : 120, widget.compact ? 32 : 48),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: widget.compact ? 2 : 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             elevation: 0,
           ),
           icon: Icon(

@@ -59,7 +59,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
             Stack(
               children: [
                 AspectRatio(
-                  aspectRatio: 1.15,
+                  aspectRatio: 1.25,
                   child: KeyedSubtree(
                     key: _imageKey,
                     child: CachedNetworkImage(
@@ -132,7 +132,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
 
             // Product Details Section
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
