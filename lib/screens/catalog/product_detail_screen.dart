@@ -142,7 +142,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.between,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('Write a Review', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kNavy)),
                     IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
@@ -770,7 +770,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
                     // 10. Customer Reviews Section
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.between,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Customer Reviews', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kNavy)),
                         TextButton.icon(
@@ -811,9 +811,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.between,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(r.user.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: kNavy)),
+                                      Text(r.userName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: kNavy)),
                                       Row(
                                         children: List.generate(5, (starIdx) => Icon(
                                           starIdx < r.rating ? Icons.star_rounded : Icons.star_outline_rounded,

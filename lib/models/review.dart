@@ -11,6 +11,7 @@ class CustomerReview {
   final String? orderItemId;
   final String productId;
   final String productName;
+  final String userName;
   final String? image;
   final DateTime? createdAt;
 
@@ -25,6 +26,7 @@ class CustomerReview {
     this.orderItemId,
     required this.productId,
     required this.productName,
+    required this.userName,
     this.image,
     this.createdAt,
   });
@@ -32,6 +34,13 @@ class CustomerReview {
   factory CustomerReview.fromJson(Map<String, dynamic> json) {
     final rawPhotos = json['photos'] as List? ?? [];
     final rawImg = json['image']?.toString();
+
+    String parsedUserName = 'Customer';
+    if (json['user'] is Map && json['user']['name'] != null) {
+      parsedUserName = json['user']['name'].toString();
+    } else if (json['user_name'] != null) {
+      parsedUserName = json['user_name'].toString();
+    }
 
     return CustomerReview(
       id: json['id']?.toString() ?? '',
@@ -44,6 +53,7 @@ class CustomerReview {
       orderItemId: json['order_item_id']?.toString(),
       productId: json['product_id']?.toString() ?? '',
       productName: json['product_name']?.toString() ?? 'Product',
+      userName: parsedUserName,
       image: rawImg != null ? ApiClient.apiImage(rawImg) : null,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
     );
