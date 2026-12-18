@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import '../core/api_client.dart';
 import '../models/review.dart';
+import '../models/product.dart';
 
 class ReviewService {
   final ApiClient _apiClient;
@@ -17,6 +18,34 @@ class ReviewService {
       });
       final List data = response.data['data'] as List? ?? [];
       return data.map((e) => CustomerReview.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<PaginatedResponse<CustomerReview>> getProductReviews(String productUuid, {int page = 1, int perPage = 10}) async {
+    try {
+      final response = await _apiClient.dio.get('/marketplace/products/$productUuid/reviews', queryParameters: {
+        'page': page,
+        'per_page': perPage,
+      });
+      final resData = response.data;
+      List rawList = [];
+      if (resData is Map) {
+        if (resData['data'] is List) {
+          rawList = resData['data'];
+        } else if (resData['data'] is Map && resData['data']['data'] is List) {
+          rawList = resData['data']['data'];
+        }
+      } else if (resData is List) {
+        rawList = resData;
+      }
+      final reviews = rawList.map((e) => CustomerReview.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      PaginationMeta meta = PaginationMeta(currentPage: page, lastPage: 1, perPage: perPage, total: reviews.length);
+      if (resData is Map && resData['meta'] != null) {
+        meta = PaginationMeta.fromJson(resData['meta']);
+      }
+      return PaginatedResponse(data: reviews, meta: meta);
     } catch (e) {
       throw ApiClient.parseError(e);
     }

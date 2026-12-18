@@ -127,4 +127,22 @@ class CatalogService {
       throw ApiClient.parseError(e);
     }
   }
+
+  Future<List<Product>> getRelatedProducts(String categorySlugOrId, {String? excludeUuid}) async {
+    try {
+      final response = await _apiClient.dio.get('/products', queryParameters: {
+        'category': categorySlugOrId,
+        'page': 1,
+        'per_page': 8,
+      });
+      final List data = response.data['data'] ?? [];
+      final products = data.map((e) => Product.fromJson(e)).toList();
+      if (excludeUuid != null && excludeUuid.isNotEmpty) {
+        return products.where((p) => p.id != excludeUuid).toList();
+      }
+      return products;
+    } catch (_) {
+      return [];
+    }
+  }
 }

@@ -134,3 +134,8 @@ final productListProvider = StateNotifierProvider.family<ProductListNotifier, Pr
   final service = ref.watch(catalogServiceProvider);
   return ProductListNotifier(service, filters);
 });
+
+final relatedProductsProvider = FutureProvider.family<List<Product>, ({String category, String productId})>((ref, arg) async {
+  final service = ref.watch(catalogServiceProvider);
+  return service.getRelatedProducts(arg.category, excludeUuid: arg.productId);
+});

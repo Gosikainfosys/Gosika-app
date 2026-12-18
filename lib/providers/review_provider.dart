@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/review.dart';
+import '../models/product.dart';
 import '../services/review_service.dart';
 import 'auth_provider.dart';
 
@@ -16,6 +17,11 @@ final customerReviewsProvider = StateNotifierProvider<CustomerReviewsNotifier, A
 final pendingReviewsProvider = StateNotifierProvider<PendingReviewsNotifier, AsyncValue<List<PendingReviewItem>>>((ref) {
   final service = ref.watch(reviewServiceProvider);
   return PendingReviewsNotifier(service, ref);
+});
+
+final productReviewsProvider = FutureProvider.family<PaginatedResponse<CustomerReview>, String>((ref, productUuid) async {
+  final service = ref.watch(reviewServiceProvider);
+  return service.getProductReviews(productUuid);
 });
 
 class CustomerReviewsNotifier extends StateNotifier<AsyncValue<List<CustomerReview>>> {

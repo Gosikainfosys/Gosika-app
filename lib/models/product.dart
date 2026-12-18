@@ -2,13 +2,17 @@ import '../core/api_client.dart';
 
 class Product {
   final String id;
+  final String? productCode;
   final String name;
   final String slug;
   final String? description;
   final String? shortDescription;
+  final Map<String, dynamic> specifications;
   final String? sku;
   final double price;
   final double? compareAtPrice;
+  final int quantity;
+  final String stockStatus;
   final String? image;
   final List<String> images;
   final List<ProductVariant> variants;
@@ -16,19 +20,25 @@ class Product {
   final int ratingCount;
   final bool isFeatured;
   final String status;
-  final String stockStatus;
   final String? categoryId;
   final String? categoryName;
+  final Category? category;
+  final Map<String, dynamic>? brand;
+  final Map<String, dynamic>? store;
 
   Product({
     required this.id,
+    this.productCode,
     required this.name,
     required this.slug,
     this.description,
     this.shortDescription,
+    this.specifications = const {},
     this.sku,
     required this.price,
     this.compareAtPrice,
+    this.quantity = 0,
+    required this.stockStatus,
     this.image,
     required this.images,
     required this.variants,
@@ -36,9 +46,11 @@ class Product {
     required this.ratingCount,
     required this.isFeatured,
     required this.status,
-    required this.stockStatus,
     this.categoryId,
     this.categoryName,
+    this.category,
+    this.brand,
+    this.store,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
@@ -67,23 +79,37 @@ class Product {
       parsedImages.insert(0, primaryImg);
     }
 
-    final String? parsedCatId = json['category_id']?.toString() ??
+    Category? parsedCategory;
+    if (json['category'] is Map<String, dynamic>) {
+      parsedCategory = Category.fromJson(json['category']);
+    }
+
+    final String? parsedCatId = json['category_id']?.toString() ?? parsedCategory?.id ??
         (json['category'] is Map ? json['category']['id']?.toString() : json['category']?.toString());
 
-    final String? parsedCatName = json['category_name']?.toString() ??
+    final String? parsedCatName = json['category_name']?.toString() ?? parsedCategory?.name ??
         (json['category'] is Map ? json['category']['name']?.toString() : null);
+
+    Map<String, dynamic> parsedSpecs = {};
+    if (json['specifications'] is Map) {
+      parsedSpecs = Map<String, dynamic>.from(json['specifications']);
+    }
 
     return Product(
       id: json['id']?.toString() ?? '',
+      productCode: json['product_code']?.toString(),
       name: json['name']?.toString() ?? 'Product',
       slug: json['slug']?.toString() ?? '',
       description: json['description']?.toString(),
       shortDescription: json['short_description']?.toString(),
+      specifications: parsedSpecs,
       sku: json['sku']?.toString(),
       price: double.tryParse(json['price']?.toString() ?? '0') ?? 0.0,
       compareAtPrice: json['compare_at_price'] != null
           ? double.tryParse(json['compare_at_price'].toString())
           : null,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      stockStatus: json['stock_status']?.toString() ?? 'in_stock',
       image: primaryImg ?? (parsedImages.isNotEmpty ? parsedImages.first : null),
       images: parsedImages,
       variants: (json['variants'] as List?)
@@ -94,37 +120,59 @@ class Product {
       ratingCount: json['rating_count'] is int ? json['rating_count'] : int.tryParse(json['rating_count']?.toString() ?? '0') ?? 0,
       isFeatured: json['is_featured'] == 1 || json['is_featured'] == true || json['is_featured'] == '1',
       status: json['status']?.toString() ?? 'active',
-      stockStatus: json['stock_status']?.toString() ?? 'in_stock',
       categoryId: parsedCatId,
       categoryName: parsedCatName,
+      category: parsedCategory,
+      brand: json['brand'] is Map ? Map<String, dynamic>.from(json['brand']) : null,
+      store: json['store'] is Map ? Map<String, dynamic>.from(json['store']) : null,
     );
   }
 }
 
 class ProductVariant {
   final String id;
+  final String sku;
   final String? name;
   final double price;
-  final String? sku;
-  final Map<String, String> attributes;
+  final double? compareAtPrice;
+  final int quantity;
+  final String stockStatus;
+  final Map<String, String> options;
+  final List<Map<String, String>> attributes;
+  final bool isDefault;
+  final String? image;
 
   ProductVariant({
     required this.id,
+    required this.sku,
     this.name,
     required this.price,
-    this.sku,
+    this.compareAtPrice,
+    required this.quantity,
+    required this.stockStatus,
+    required this.options,
     required this.attributes,
+    required this.isDefault,
+    this.image,
   });
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) {
     return ProductVariant(
       id: json['id']?.toString() ?? '',
+      sku: json['sku']?.toString() ?? '',
       name: json['name']?.toString(),
       price: double.tryParse(json['price']?.toString() ?? '0') ?? 0.0,
-      sku: json['sku']?.toString(),
-      attributes: (json['attributes'] is Map)
-          ? Map<String, String>.from((json['attributes'] as Map).map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')))
+      compareAtPrice: json['compare_at_price'] != null ? double.tryParse(json['compare_at_price'].toString()) : null,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      stockStatus: json['stock_status']?.toString() ?? 'in_stock',
+      options: (json['options'] is Map)
+          ? Map<String, String>.from((json['options'] as Map).map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')))
           : {},
+      attributes: (json['attributes'] is List)
+          ? (json['attributes'] as List).map((e) => Map<String, String>.from((e is Map ? e : {}).map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')))).toList()
+          : [],
+      isDefault: json['is_default'] == true || json['is_default'] == 1 || json['is_default'] == '1',
+      image: json['image'] != null ? ApiClient.apiImage(json['image'].toString()) : null,
     );
   }
 }
