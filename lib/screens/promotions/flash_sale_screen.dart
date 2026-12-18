@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/api_client.dart';
 import '../../models/deal_product.dart';
@@ -187,11 +188,11 @@ class _FlashSaleScreenState extends ConsumerState<FlashSaleScreen> {
               data: (deals) {
                 final list = deals.map(_mapDealProduct).toList();
                 if (list.isEmpty) {
-                  return const SliverToBoxAdapter(
+                  return SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.all(40),
+                      padding: const EdgeInsets.all(40),
                       child: Center(
-                        child: Text('No flash sale deals available at the moment.', style: TextStyle(color: kMuted, fontSize: 13)),
+                        child: Text('No flash sale deals available at the moment.', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
                       ),
                     ),
                   );

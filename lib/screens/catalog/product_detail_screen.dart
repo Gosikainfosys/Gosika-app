@@ -365,43 +365,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     }
 
     if (hasError || product == null || !product.isEligible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Product is out of stock or unavailable.')),
+          );
+          context.pop();
+        }
+      });
       return Scaffold(
         backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
-            onPressed: () => context.pop(),
-          ),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.block_outlined, size: 54, color: Colors.red),
-                const SizedBox(height: 16),
-                const Text(
-                  'Product is unavailable, unpublished, or out of stock.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: kNavy, fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryOrange,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => context.pop(),
-                  child: const Text('Go Back'),
-                ),
-              ],
-            ),
-          ),
-        ),
+        appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
+        body: const SizedBox.shrink(),
       );
     }
 
