@@ -29,7 +29,9 @@ class Product {
   bool get isEligible {
     final s = status.toLowerCase();
     final ss = stockStatus.toLowerCase();
-    return s == 'published' && (ss == 'in_stock' || ss == 'low_stock');
+    final bool isPub = s == 'published' || s == 'active' || s.isEmpty;
+    final bool isAvail = ss == 'in_stock' || ss == 'low_stock' || ss == 'active' || ss.isEmpty;
+    return isPub && isAvail && ss != 'out_of_stock' && ss != 'sold_out';
   }
 
   Product({
@@ -221,8 +223,8 @@ class Banner {
 
   Banner({
     required this.id,
-    this.title,
-    this.description,
+    required this.title,
+    required this.description,
     required this.imageUrl,
     this.link,
     this.linkType,
