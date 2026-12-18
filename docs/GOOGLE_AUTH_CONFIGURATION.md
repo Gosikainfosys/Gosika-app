@@ -58,7 +58,7 @@ This document summarizes the Google Authentication configuration and setup steps
 
 ## Laravel Backend API Contract
 
-- **Endpoint**: `POST /auth/google` (Base URL: `https://gosika.sital.info.np/api/v1`)
+- **Endpoint**: `POST /auth/google` (Base URL: `https://gosika.com.np/api/v1`)
 - **Request Payload**:
   ```json
   {

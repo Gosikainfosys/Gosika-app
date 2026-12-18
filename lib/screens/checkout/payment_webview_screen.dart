@@ -78,7 +78,7 @@ class _PaymentWebViewScreenState extends ConsumerState<PaymentWebViewScreen> wit
     if (uri.scheme == 'gosika') return true;
 
     // 2. Gosika Backend Host verification
-    final backendHost = Uri.tryParse(kBaseUrl)?.host ?? 'gosika.sital.info.np';
+    final backendHost = Uri.tryParse(kBaseUrl)?.host ?? 'gosika.com.np';
     if (uri.host.toLowerCase() != backendHost.toLowerCase()) {
       return false;
     }

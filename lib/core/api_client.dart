@@ -118,7 +118,7 @@ class ApiClient {
     }
 
     // Prefix with host
-    return 'https://gosika.sital.info.np/storage/$normalized';
+    return 'https://gosika.com.np/storage/$normalized';
   }
 
   /// Returns persistent guest session ID from FlutterSecureStorage / SharedPreferences

@@ -21,7 +21,7 @@ const double kRadiusXl = 20.0;
 const double kPad = 16.0;
 
 // API Constants
-const String kBaseUrl = 'https://gosika.sital.info.np/api/v1';
+const String kBaseUrl = 'https://gosika.com.np/api/v1';
 const String kTokenKey = 'gosika_token';
 
 // Google Authentication Configuration
