@@ -61,9 +61,16 @@ class CatalogService {
   }
 
   Future<List<DealProduct>> getDeals() async {
-    final response = await _apiClient.dio.get('/deals', queryParameters: {'per_page': 12});
-    final List data = response.data['data'];
-    return data.map((e) => DealProduct.fromJson(e)).toList();
+    try {
+      final response = await _apiClient.dio.get('/deals', queryParameters: {'per_page': 12});
+      final List data = response.data['data'] ?? [];
+      return data
+          .map((e) => DealProduct.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((d) => d.stockStatus.toLowerCase() != 'out_of_stock' && d.stockStatus.toLowerCase() != 'sold_out')
+          .toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<List<Campaign>> getCampaigns() async {
