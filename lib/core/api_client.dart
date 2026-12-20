@@ -15,6 +15,7 @@ class ApiClient {
       baseUrl: kBaseUrl,
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
+      listFormat: ListFormat.multi,
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',

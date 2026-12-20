@@ -57,7 +57,7 @@ class _CampaignSliderState extends State<CampaignSlider> {
     return Column(
       children: [
         SizedBox(
-          height: 180,
+          height: 190,
           child: PageView.builder(
             controller: _pageController,
             onPageChanged: (index) => setState(() => _currentPage = index),
@@ -96,15 +96,19 @@ class _HeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+    final imageUrl = campaign.getImageUrl(isMobile);
+    final discText = campaign.discountText;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Color(0x14000000),
             blurRadius: 8,
-            offset: const Offset(0, 4),
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -114,20 +118,23 @@ class _HeroBanner extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             // Background Image
-            CachedNetworkImage(
-              imageUrl: campaign.image,
-              fit: BoxFit.cover,
-              placeholder: (context, url) => _FallbackGradient(),
-              errorWidget: (context, url, error) => _FallbackGradient(),
-            ),
+            if (imageUrl.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => _FallbackGradient(),
+                errorWidget: (context, url, error) => _FallbackGradient(),
+              )
+            else
+              _FallbackGradient(),
 
             // Gradient Overlay
             Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.black.withOpacity(0.65),
-                    Colors.black.withOpacity(0.2),
+                    Color(0xA6000000),
+                    Color(0x33000000),
                     Colors.transparent,
                   ],
                   begin: Alignment.centerLeft,
@@ -139,85 +146,107 @@ class _HeroBanner extends StatelessWidget {
             // Content Overlay
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.local_shipping, color: Colors.white, size: 18),
-                      const SizedBox(width: 6),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.local_shipping, color: Colors.white, size: 16),
+                          const SizedBox(width: 6),
+                          Text(
+                            campaign.type.toUpperCase().replaceAll('_', ' '),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+
                       Text(
-                        campaign.type.toUpperCase().replaceAll('_', ' '),
+                        campaign.title,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
-                          letterSpacing: 0.8,
+                          height: 1.2,
+                          shadows: [
+                            Shadow(
+                              color: Color(0x99000000),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+
+                      if (discText != null) ...[
+                        Text(
+                          discText,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFFFFD700),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+
+                      if (campaign.tagline.isNotEmpty)
+                        Text(
+                          campaign.tagline,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.white70,
+                            shadows: [
+                              Shadow(
+                                color: Color(0x80000000),
+                                blurRadius: 4,
+                              ),
+                            ],
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      const SizedBox(height: 10),
+
+                      ElevatedButton(
+                        onPressed: () {},
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFFFF5722),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          minimumSize: const Size(90, 30),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          elevation: 2,
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('Shop Now', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                            SizedBox(width: 4),
+                            Icon(Icons.arrow_forward, size: 12),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-
-                  Text(
-                    campaign.title,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      height: 1.2,
-                      shadows: [
-                        Shadow(
-                          color: Colors.black.withOpacity(0.6),
-                          blurRadius: 6,
-                        ),
-                      ],
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-
-                  Text(
-                    campaign.tagline,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white.withOpacity(0.95),
-                      shadows: [
-                        Shadow(
-                          color: Colors.black.withOpacity(0.5),
-                          blurRadius: 4,
-                        ),
-                      ],
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const Spacer(),
-
-                  ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFFFF5722),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      minimumSize: const Size(100, 32),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 2,
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Shop Now', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        SizedBox(width: 4),
-                        Icon(Icons.arrow_forward, size: 14),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],

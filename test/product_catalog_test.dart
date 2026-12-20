@@ -1,100 +1,157 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gosika_ecommerce_app/core/constants.dart';
 import 'package:gosika_ecommerce_app/models/product.dart';
 
 void main() {
   group('Product Catalog & Eligibility Tests', () {
-    test('1. Product eligibility filtering (published + in_stock/low_stock)', () {
+    test('1. Product eligibility filtering (published + in_stock/low_stock only)', () {
       final p1 = Product.fromJson({
-        'id': 'p1',
-        'name': 'Test 1',
+        'id': '341cb5ce-68b9-4a3f-bde4-25e4782d9291',
+        'name': 'Lenovo V15 Gen 5 IRL Laptop',
         'status': 'published',
-        'stock_status': 'in_stock',
-        'price': '2200.00',
+        'stock_status': 'low_stock',
+        'price': '106000.00',
+        'compare_at_price': '120000.00',
         'images': [],
-        'variants': [],
       });
       expect(p1.isEligible, isTrue);
 
       final p2 = Product.fromJson({
         'id': 'p2',
-        'name': 'Test 2',
+        'name': 'In Stock Published',
         'status': 'published',
-        'stock_status': 'low_stock',
+        'stock_status': 'in_stock',
         'price': 1500,
         'images': [],
-        'variants': [],
       });
       expect(p2.isEligible, isTrue);
 
+      // Draft status
       final p3 = Product.fromJson({
         'id': 'p3',
-        'name': 'Test 3',
+        'name': 'Draft Product',
         'status': 'draft',
         'stock_status': 'in_stock',
         'price': '1000',
-        'images': [],
-        'variants': [],
       });
       expect(p3.isEligible, isFalse);
 
+      // Active status (not 'published')
+      final p3b = Product.fromJson({
+        'id': 'p3b',
+        'name': 'Active Product',
+        'status': 'active',
+        'stock_status': 'in_stock',
+        'price': '1000',
+      });
+      expect(p3b.isEligible, isFalse);
+
+      // Out of stock
       final p4 = Product.fromJson({
         'id': 'p4',
-        'name': 'Test 4',
+        'name': 'Out of Stock Product',
         'status': 'published',
         'stock_status': 'out_of_stock',
         'price': '1000',
-        'images': [],
-        'variants': [],
       });
       expect(p4.isEligible, isFalse);
-    });
 
-    test('2. Numeric-string price parsing and compare_at_price', () {
-      final p = Product.fromJson({
-        'id': 'p-price',
-        'name': 'Price Test',
-        'status': 'published',
-        'stock_status': 'in_stock',
-        'price': '2200.50',
-        'compare_at_price': '2800.00',
-        'images': [],
-        'variants': [],
+      // Missing status & missing stock status
+      final p5 = Product.fromJson({
+        'id': 'p5',
+        'name': 'Missing fields',
+        'price': '1000',
       });
-      expect(p.price, 2200.50);
-      expect(p.compareAtPrice, 2800.00);
+      expect(p5.isEligible, isFalse);
     });
 
-    test('3. Specifications and metadata parsing', () {
-      final p = Product.fromJson({
-        'id': 'p-spec',
-        'name': 'Spec Test',
+    test('2. Response envelope parsing (data array vs data.data paginated resource)', () {
+      // Data as array
+      final listEnvelope = {
+        'success': true,
+        'data': [
+          {
+            'id': '341cb5ce-68b9-4a3f-bde4-25e4782d9291',
+            'name': 'Lenovo V15',
+            'status': 'published',
+            'stock_status': 'low_stock',
+            'price': '106000.00',
+          }
+        ],
+        'meta': {'current_page': 1, 'last_page': 1, 'total': 1}
+      };
+
+      final listData = listEnvelope['data'] as List;
+      final parsedList = listData.map((e) => Product.fromJson(e as Map<String, dynamic>)).where((p) => p.isEligible).toList();
+      expect(parsedList.length, 1);
+      expect(parsedList.first.id, '341cb5ce-68b9-4a3f-bde4-25e4782d9291');
+
+      // Data as Map containing paginated data.data
+      final paginatedEnvelope = {
+        'success': true,
+        'data': {
+          'data': [
+            {
+              'id': '341cb5ce-68b9-4a3f-bde4-25e4782d9291',
+              'name': 'Lenovo V15',
+              'status': 'published',
+              'stock_status': 'in_stock',
+              'price': '106000.00',
+            }
+          ],
+          'current_page': 1,
+          'last_page': 5,
+          'per_page': 20,
+          'total': 100,
+        }
+      };
+
+      final rawDataMap = paginatedEnvelope['data'] as Map<String, dynamic>;
+      final rawInnerList = rawDataMap['data'] as List;
+      final parsedPaginated = rawInnerList.map((e) => Product.fromJson(e as Map<String, dynamic>)).where((p) => p.isEligible).toList();
+      expect(parsedPaginated.length, 1);
+
+      final meta = PaginationMeta.fromJson(rawDataMap);
+      expect(meta.currentPage, 1);
+      expect(meta.lastPage, 5);
+      expect(meta.total, 100);
+    });
+
+    test('3. Image URL resolution and preservation of absolute admin URLs', () {
+      final json = {
+        'id': '341cb5ce-68b9-4a3f-bde4-25e4782d9291',
+        'name': 'Lenovo V15',
         'status': 'published',
-        'stock_status': 'in_stock',
-        'price': '100.00',
-        'specifications': {
-          'Material': '100% Organic Cotton with long-staple fibers',
-          'Color': 'Natural Beige &amp; Brown'
+        'stock_status': 'low_stock',
+        'price': '106000.00',
+        'primary_image': {
+          'url': 'https://admin.itti.com.np/storage/product/lenovo-v15-gen-5-irl-core-5-210h-price-nepal/thumb/d4eef542-b209-40b8-82ce-7fe363de5c23.webp'
         },
-        'images': [],
-        'variants': [],
-      });
-      expect(p.specifications['Material'], contains('Organic Cotton'));
-      expect(p.specifications['Color'], contains('&amp;'));
+        'images': [
+          {
+            'url': 'https://admin.itti.com.np/storage/product/lenovo-v15-gen-5-irl-core-5-210h-price-nepal/thumb/d4eef542-b209-40b8-82ce-7fe363de5c23.webp'
+          },
+          {
+            'url': 'product/lenovo-v15-2.webp'
+          }
+        ]
+      };
+
+      final p = Product.fromJson(json);
+      expect(p.image, startsWith('https://admin.itti.com.np/storage/product/lenovo-v15'));
+      expect(p.images.length, 2);
+      expect(p.images[0], startsWith('https://admin.itti.com.np/storage/product/lenovo-v15'));
+      expect(p.images[1], equals('https://gosika.com.np/storage/product/lenovo-v15-2.webp'));
     });
 
-    test('4. HTML entity decoding and description formatting helper logic', () {
-      const rawHtml = '<p>Handwoven &amp; crafted with <strong>love</strong>.</p><ul><li>Item A</li><li>Item B</li></ul>';
+    test('4. Price formatting helper logic for valid and missing/invalid values', () {
+      expect(formatNPR('106000.00'), contains('106,000.00'));
+      expect(formatNPR(120000), contains('120,000.00'));
 
-      String decoded = rawHtml
-          .replaceAll('&amp;', '&')
-          .replaceAll('&lt;', '<')
-          .replaceAll('&gt;', '>')
-          .replaceAll('&quot;', '"')
-          .replaceAll('&#39;', "'")
-          .replaceAll('&nbsp;', ' ');
-
-      expect(decoded, contains('Handwoven & crafted'));
-      expect(decoded, contains('<ul>'));
+      expect(formatNPR(null), isEmpty);
+      expect(formatNPR('0'), isEmpty);
+      expect(formatNPR('invalid'), isEmpty);
+      expect(formatNPR(-100), isEmpty);
     });
   });
 }

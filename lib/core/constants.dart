@@ -32,7 +32,11 @@ const String kGoogleAndroidClientId =
 
 // Currency Formatter
 String formatNPR(dynamic amount) {
-  final d = double.tryParse(amount?.toString() ?? '0') ?? 0.0;
+  if (amount == null) return '';
+  final str = amount.toString().trim();
+  if (str.isEmpty || str == 'null') return '';
+  final d = double.tryParse(str);
+  if (d == null || d <= 0) return '';
   final format = NumberFormat.currency(
     locale: 'en_NP',
     symbol: 'रु',

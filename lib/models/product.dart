@@ -27,11 +27,11 @@ class Product {
   final Map<String, dynamic>? store;
 
   bool get isEligible {
-    final s = status.toLowerCase();
-    final ss = stockStatus.toLowerCase();
-    final bool isPub = s == 'published' || s == 'active' || s.isEmpty;
-    final bool isAvail = ss == 'in_stock' || ss == 'low_stock' || ss == 'active' || ss.isEmpty;
-    return isPub && isAvail && ss != 'out_of_stock' && ss != 'sold_out';
+    final s = status.trim().toLowerCase();
+    final ss = stockStatus.trim().toLowerCase();
+    final bool isPub = s == 'published';
+    final bool isAvail = ss == 'in_stock' || ss == 'low_stock';
+    return isPub && isAvail;
   }
 
   Product({
@@ -70,7 +70,7 @@ class Product {
         if (e is String) {
           rawUrl = e;
         } else if (e is Map) {
-          rawUrl = e['url']?.toString() ?? e['image']?.toString();
+          rawUrl = e['url']?.toString() ?? e['image']?.toString() ?? e['path']?.toString();
         }
         if (rawUrl != null && rawUrl.isNotEmpty) {
           final formatted = ApiClient.apiImage(rawUrl);
@@ -81,7 +81,17 @@ class Product {
       }
     }
 
-    final primaryImgRaw = json['primary_image']?['url']?.toString() ?? json['image']?.toString();
+    String? primaryImgRaw;
+    if (json['primary_image'] is Map) {
+      primaryImgRaw = json['primary_image']['url']?.toString() ?? json['primary_image']['image']?.toString();
+    } else if (json['primary_image'] is String) {
+      primaryImgRaw = json['primary_image'].toString();
+    } else if (json['image'] is Map) {
+      primaryImgRaw = json['image']['url']?.toString() ?? json['image']['image']?.toString();
+    } else if (json['image'] is String) {
+      primaryImgRaw = json['image'].toString();
+    }
+
     final primaryImg = ApiClient.apiImage(primaryImgRaw);
     if (primaryImg.isNotEmpty && !parsedImages.contains(primaryImg)) {
       parsedImages.insert(0, primaryImg);
@@ -106,7 +116,7 @@ class Product {
     return Product(
       id: json['id']?.toString() ?? '',
       productCode: json['product_code']?.toString(),
-      name: json['name']?.toString() ?? 'Product',
+      name: json['name']?.toString() ?? '',
       slug: json['slug']?.toString() ?? '',
       description: json['description']?.toString(),
       shortDescription: json['short_description']?.toString(),
@@ -117,7 +127,7 @@ class Product {
           ? double.tryParse(json['compare_at_price'].toString())
           : null,
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
-      stockStatus: json['stock_status']?.toString() ?? 'in_stock',
+      stockStatus: json['stock_status']?.toString() ?? '',
       image: primaryImg.isNotEmpty ? primaryImg : (parsedImages.isNotEmpty ? parsedImages.first : null),
       images: parsedImages,
       variants: (json['variants'] as List?)
@@ -127,7 +137,7 @@ class Product {
       ratingAvg: double.tryParse(json['rating_avg']?.toString() ?? '0') ?? 0.0,
       ratingCount: json['rating_count'] is int ? json['rating_count'] : int.tryParse(json['rating_count']?.toString() ?? '0') ?? 0,
       isFeatured: json['is_featured'] == 1 || json['is_featured'] == true || json['is_featured'] == '1',
-      status: json['status']?.toString() ?? 'active',
+      status: json['status']?.toString() ?? '',
       categoryId: parsedCatId,
       categoryName: parsedCatName,
       category: parsedCategory,

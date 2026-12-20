@@ -47,108 +47,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final Set<String> _selectedBrands = {};
   final Set<String> _selectedCategories = {};
 
-  static const List<ModernProductData> _fallbackDeals = [
-    ModernProductData(
-      id: 'watermelon-1kg',
-      title: 'Fresh Watermelon 1kg',
-      subtitle: 'Fresh & Juicy',
-      imageUrl:
-          'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=400',
-      currentPrice: 'Rs. 1,200',
-      oldPrice: 'Rs. 2,000',
-      discountBadge: '-40%',
-      rating: 4.5,
-      reviewsCount: 120,
-    ),
-    ModernProductData(
-      id: 'backpack-50l',
-      title: 'Hiking Backpack 50L',
-      subtitle: 'For Your Next Adventure',
-      imageUrl:
-          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400',
-      currentPrice: 'Rs. 3,750',
-      oldPrice: 'Rs. 5,000',
-      discountBadge: '-25%',
-      rating: 4.6,
-      reviewsCount: 210,
-    ),
-    ModernProductData(
-      id: 'wireless-headphones',
-      title: 'Wireless Headphones',
-      subtitle: 'Noise Cancelling',
-      imageUrl:
-          'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400',
-      currentPrice: 'Rs. 4,500',
-      oldPrice: 'Rs. 6,000',
-      discountBadge: '-25%',
-      rating: 4.8,
-      reviewsCount: 340,
-    ),
-    ModernProductData(
-      id: 'running-shoes',
-      title: 'Pro Running Shoes',
-      subtitle: 'Ultra Lightweight',
-      imageUrl:
-          'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400',
-      currentPrice: 'Rs. 3,200',
-      oldPrice: 'Rs. 4,500',
-      discountBadge: '-28%',
-      rating: 4.7,
-      reviewsCount: 185,
-    ),
-  ];
-
-  static const List<ModernProductData> _fallbackFeatured = [
-    ModernProductData(
-      id: 'laptop-dell-15',
-      title: 'Dell Inspiron 15 Laptop',
-      subtitle: 'Electronics & Computers',
-      imageUrl:
-          'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=400',
-      currentPrice: 'Rs. 76,500',
-      oldPrice: 'Rs. 90,000',
-      discountBadge: '-15%',
-      rating: 4.6,
-      reviewsCount: 856,
-    ),
-    ModernProductData(
-      id: 'laptop-lenovo-slim3',
-      title: 'Lenovo IdeaPad Slim 3',
-      subtitle: 'Electronics & Computers',
-      imageUrl:
-          'https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=400',
-      currentPrice: 'Rs. 48,000',
-      oldPrice: 'Rs. 60,000',
-      discountBadge: '-20%',
-      rating: 4.5,
-      reviewsCount: 724,
-    ),
-    ModernProductData(
-      id: 'laptop-asus-rog',
-      title: 'Asus ROG Gaming Laptop',
-      subtitle: 'Gaming & Performance',
-      imageUrl:
-          'https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=400',
-      currentPrice: 'Rs. 115,000',
-      oldPrice: 'Rs. 135,000',
-      discountBadge: '-14%',
-      rating: 4.9,
-      reviewsCount: 412,
-    ),
-    ModernProductData(
-      id: 'laptop-hp-pavilion',
-      title: 'HP Pavilion 14 Laptop',
-      subtitle: 'Business & Office',
-      imageUrl:
-          'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400',
-      currentPrice: 'Rs. 64,000',
-      oldPrice: 'Rs. 75,000',
-      discountBadge: '-14%',
-      rating: 4.7,
-      reviewsCount: 310,
-    ),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -184,7 +82,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ratingAvg: deal.ratingAvg,
       ratingCount: deal.ratingCount,
       isFeatured: false,
-      status: 'active',
+      status: deal.status.isNotEmpty ? deal.status : 'published',
       stockStatus: deal.stockStatus,
     );
 
@@ -192,9 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       id: deal.id,
       title: deal.name,
       subtitle: deal.brandName ?? 'Best Deal',
-      imageUrl: img.isNotEmpty
-          ? img
-          : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400',
+      imageUrl: img,
       currentPrice: formatNPR(deal.price),
       oldPrice: deal.compareAtPrice != null ? formatNPR(deal.compareAtPrice) : null,
       discountBadge: disc,
@@ -213,10 +109,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ModernProductData(
       id: product.id,
       title: product.name,
-      subtitle: product.shortDescription ?? 'Featured Item',
-      imageUrl: img.isNotEmpty
-          ? img
-          : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400',
+      subtitle: product.shortDescription ?? (product.categoryName ?? 'Featured Item'),
+      imageUrl: img,
       currentPrice: formatNPR(product.price),
       oldPrice: product.compareAtPrice != null ? formatNPR(product.compareAtPrice) : null,
       discountBadge: discPercentage > 0 ? '-$discPercentage%' : '',
@@ -500,26 +394,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           const SizedBox(height: 12),
                         ],
 
-                        // HERO PROMOTIONAL BANNER SECTION WITH REAL API BANNERS (/api/v1/banners)
+                        // HERO CAMPAIGN BANNER SECTION WITH REAL PRODUCTION CAMPAIGNS (/api/v1/campaigns)
                         if (!isSearchingOrFiltered) ...[
-                          bannersAsync.when(
-                            data: (banners) => PromoBanner(banners: banners),
+                          campaignsAsync.when(
+                            data: (campaigns) => PromoBanner(
+                              campaigns: campaigns,
+                              banners: bannersAsync.value,
+                            ),
                             loading: () => Shimmer.fromColors(
                               baseColor: Colors.grey[300]!,
                               highlightColor: Colors.grey[100]!,
                               child: Container(
                                 margin: const EdgeInsets.symmetric(horizontal: 16),
-                                height: 170,
+                                height: 195,
                                 decoration: BoxDecoration(
                                   color: AppColors.white,
                                   borderRadius: BorderRadius.circular(22),
                                 ),
                               ),
                             ),
-                            error: (err, stack) => campaignsAsync.when(
-                              data: (campaigns) => PromoBanner(campaigns: campaigns),
-                              loading: () => const PromoBanner(),
-                              error: (e, s) => const PromoBanner(),
+                            error: (err, stack) => PromoBanner(
+                              banners: bannersAsync.value,
                             ),
                           ),
 
@@ -547,7 +442,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                           const SizedBox(height: 22),
 
-                          // TODAY'S DEALS / BEST DEALS SECTION
+                          // TODAY'S DEALS SECTION
                           SectionHeader(
                             title: "Today's Deals",
                             iconEmoji: '🔥',
@@ -558,20 +453,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                           dealsAsync.when(
                             data: (deals) {
-                              final list = deals.isNotEmpty
-                                  ? deals.map(_mapDealProduct).toList()
-                                  : _fallbackDeals;
+                              final list = deals.where((d) => d.isEligible).map(_mapDealProduct).toList();
+                              if (list.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
                               return SizedBox(
                                 height: 250,
                                 child: ListView.builder(
                                   scrollDirection: Axis.horizontal,
                                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  itemCount: list.isEmpty ? 0 : list.length * 20,
+                                  itemCount: list.length,
                                   itemBuilder: (context, index) {
                                     return Padding(
                                       padding: const EdgeInsets.symmetric(horizontal: 4),
                                       child: ModernProductCard(
-                                        product: list[index % list.length],
+                                        product: list[index],
                                         cartIconKey: _cartIconKey,
                                       ),
                                     );
@@ -584,35 +480,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: ListView.builder(
                                 scrollDirection: Axis.horizontal,
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                                itemCount: _fallbackDeals.length,
+                                itemCount: 4,
                                 itemBuilder: (context, index) {
                                   return Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    child: ModernProductCard(
-                                      product: _fallbackDeals[index],
-                                      cartIconKey: _cartIconKey,
+                                    child: Shimmer.fromColors(
+                                      baseColor: Colors.grey[300]!,
+                                      highlightColor: Colors.grey[100]!,
+                                      child: Container(
+                                        width: 175,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.white,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                      ),
                                     ),
                                   );
                                 },
                               ),
                             ),
-                            error: (err, stack) => SizedBox(
-                              height: 250,
-                              child: ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                itemCount: _fallbackDeals.length,
-                                itemBuilder: (context, index) {
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    child: ModernProductCard(
-                                      product: _fallbackDeals[index],
-                                      cartIconKey: _cartIconKey,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
+                            error: (err, stack) => const SizedBox.shrink(),
                           ),
 
                           const SizedBox(height: 22),
@@ -630,14 +517,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         featuredAsync.when(
                           data: (products) {
                             final list = _getFilteredProductList(
-                              products.isNotEmpty ? products.map(_mapProduct).toList() : _fallbackFeatured,
+                              products.where((p) => p.isEligible).map(_mapProduct).toList(),
                             );
 
                             if (list.isEmpty) {
                               return const Padding(
                                 padding: EdgeInsets.all(24),
                                 child: Center(
-                                  child: Text('No products match your selected filters.', style: TextStyle(color: Colors.grey)),
+                                  child: Text('No featured products available.', style: TextStyle(color: Colors.grey)),
                                 ),
                               );
                             }
@@ -663,38 +550,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                             );
                           },
-                          loading: () => SizedBox(
-                            height: 250,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              itemCount: _fallbackFeatured.length,
+                          loading: () => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: 4,
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                childAspectRatio: 0.68,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                              ),
                               itemBuilder: (context, index) {
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                                  child: ModernProductCard(
-                                    product: _fallbackFeatured[index],
-                                    cartIconKey: _cartIconKey,
+                                return Shimmer.fromColors(
+                                  baseColor: Colors.grey[300]!,
+                                  highlightColor: Colors.grey[100]!,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
                                   ),
                                 );
                               },
                             ),
                           ),
-                          error: (err, stack) => SizedBox(
-                            height: 250,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              itemCount: _fallbackFeatured.length,
-                              itemBuilder: (context, index) {
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                                  child: ModernProductCard(
-                                    product: _fallbackFeatured[index],
-                                    cartIconKey: _cartIconKey,
-                                  ),
-                                );
-                              },
+                          error: (err, stack) => const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Center(
+                              child: Text('Unable to load featured products.', style: TextStyle(color: Colors.grey)),
                             ),
                           ),
                         ),
@@ -720,9 +605,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (!isSearchingOrFiltered)
                   allProductsAsync.when(
                     data: (products) {
-                      final list = products.isNotEmpty
-                          ? products.map(_mapProduct).toList()
-                          : _fallbackFeatured;
+                      final list = products.where((p) => p.isEligible).map(_mapProduct).toList();
                       if (list.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
                       return SliverPadding(
@@ -734,10 +617,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             crossAxisSpacing: 8,
                             mainAxisSpacing: 8,
                           ),
-                          itemCount: list.length * 20,
+                          itemCount: list.length,
                           itemBuilder: (context, index) {
                             return ModernProductCard(
-                              product: list[index % list.length],
+                              product: list[index],
                               cartIconKey: _cartIconKey,
                             );
                           },
@@ -753,7 +636,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           itemCount: 4,
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
-                            childAspectRatio: 0.65,
+                            childAspectRatio: 0.68,
                             crossAxisSpacing: 8,
                             mainAxisSpacing: 8,
                           ),

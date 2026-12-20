@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../core/api_client.dart';
 import '../models/product.dart';
 import '../models/deal_product.dart';
@@ -27,8 +28,14 @@ class CatalogService {
 
   Future<List<Category>> getCategories() async {
     final response = await _apiClient.dio.get('/categories');
-    final List data = response.data['data'];
-    return data.map((e) => Category.fromJson(e)).toList();
+    final dynamic resData = response.data;
+    List rawList = [];
+    if (resData is Map && resData.containsKey('data') && resData['data'] is List) {
+      rawList = resData['data'];
+    } else if (resData is List) {
+      rawList = resData;
+    }
+    return rawList.map((e) => Category.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
 
   Future<List<String>> getSuggestions(String query) async {
@@ -52,21 +59,23 @@ class CatalogService {
         'slug': (e['slug'] ?? e['name']).toString(),
       }).toList();
     } catch (_) {
-      return [
-        {'id': 'brand_gosika', 'name': 'Gosika Select', 'slug': 'gosika-select'},
-        {'id': 'brand_himalaya', 'name': 'Himalayan Crafts', 'slug': 'himalayan-crafts'},
-        {'id': 'brand_nepal', 'name': 'Made in Nepal', 'slug': 'made-in-nepal'},
-      ];
+      return [];
     }
   }
 
   Future<List<DealProduct>> getDeals() async {
     try {
       final response = await _apiClient.dio.get('/deals', queryParameters: {'per_page': 12});
-      final List data = response.data['data'] ?? [];
-      return data
+      final dynamic resData = response.data;
+      List rawList = [];
+      if (resData is Map && resData.containsKey('data') && resData['data'] is List) {
+        rawList = resData['data'];
+      } else if (resData is List) {
+        rawList = resData;
+      }
+      return rawList
           .map((e) => DealProduct.fromJson(Map<String, dynamic>.from(e as Map)))
-          .where((d) => d.stockStatus.toLowerCase() != 'out_of_stock' && d.stockStatus.toLowerCase() != 'sold_out')
+          .where((d) => d.isEligible)
           .toList();
     } catch (_) {
       return [];
@@ -74,9 +83,24 @@ class CatalogService {
   }
 
   Future<List<Campaign>> getCampaigns() async {
-    final response = await _apiClient.dio.get('/campaigns');
-    final List data = response.data['data'];
-    return data.map((e) => Campaign.fromJson(e)).toList();
+    try {
+      final response = await _apiClient.dio.get('/campaigns');
+      final dynamic resData = response.data;
+      List rawList = [];
+      if (resData is Map && resData.containsKey('data') && resData['data'] is List) {
+        rawList = resData['data'];
+      } else if (resData is List) {
+        rawList = resData;
+      }
+      final campaigns = rawList
+          .map((e) => Campaign.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((c) => c.status.toLowerCase() == 'active')
+          .toList();
+      campaigns.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      return campaigns;
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<PaginatedResponse<Product>> getProducts({
@@ -96,7 +120,12 @@ class CatalogService {
     };
 
     if (filters != null) {
-      queryParams.addAll(filters.toMap());
+      final filterMap = filters.toMap();
+      queryParams.addAll(filterMap);
+      if (!filterMap.containsKey('availability[]') ||
+          (filterMap['availability[]'] is List && (filterMap['availability[]'] as List).isEmpty)) {
+        queryParams['availability[]'] = ['in_stock', 'low_stock'];
+      }
     } else {
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
       if (categoryId != null && categoryId.isNotEmpty) queryParams['category_id'] = categoryId;
@@ -105,7 +134,11 @@ class CatalogService {
       if (sort != null && sort.isNotEmpty) queryParams['sort'] = sort;
     }
 
-    final response = await _apiClient.dio.get('/products', queryParameters: queryParams);
+    final response = await _apiClient.dio.get(
+      '/products',
+      queryParameters: queryParams,
+      options: Options(listFormat: ListFormat.multi),
+    );
 
     List rawList = [];
     final resData = response.data;
@@ -119,8 +152,25 @@ class CatalogService {
       rawList = resData;
     }
 
-    final products = rawList.map((e) => Product.fromJson(Map<String, dynamic>.from(e as Map))).where((p) => p.isEligible).toList();
-    final meta = PaginationMeta.fromJson(response.data is Map ? (response.data['meta'] ?? {}) : {});
+    final products = rawList
+        .map((e) => Product.fromJson(Map<String, dynamic>.from(e as Map)))
+        .where((p) => p.isEligible)
+        .toList();
+
+    Map<String, dynamic> metaJson = {};
+    if (resData is Map) {
+      if (resData['meta'] is Map) {
+        metaJson = Map<String, dynamic>.from(resData['meta']);
+      } else if (resData['data'] is Map && resData['data']['meta'] is Map) {
+        metaJson = Map<String, dynamic>.from(resData['data']['meta']);
+      } else if (resData['data'] is Map && resData['data']['current_page'] != null) {
+        metaJson = Map<String, dynamic>.from(resData['data']);
+      } else if (resData['current_page'] != null) {
+        metaJson = Map<String, dynamic>.from(resData);
+      }
+    }
+
+    final meta = PaginationMeta.fromJson(metaJson);
 
     return PaginatedResponse(
       data: products,
@@ -144,7 +194,7 @@ class CatalogService {
       }
       final product = Product.fromJson(jsonMap);
       if (!product.isEligible) {
-        throw Exception('Product is currently unavailable, unpublished, or out of stock.');
+        throw Exception('Product is currently unavailable or out of stock.');
       }
       return product;
     } catch (e) {
@@ -154,12 +204,16 @@ class CatalogService {
 
   Future<List<Product>> getRelatedProducts(String categorySlugOrId, {String? excludeUuid}) async {
     try {
-      final response = await _apiClient.dio.get('/products', queryParameters: {
-        'category': categorySlugOrId,
-        'page': 1,
-        'per_page': 8,
-        'availability[]': ['in_stock', 'low_stock'],
-      });
+      final response = await _apiClient.dio.get(
+        '/products',
+        queryParameters: {
+          'category': categorySlugOrId,
+          'page': 1,
+          'per_page': 8,
+          'availability[]': ['in_stock', 'low_stock'],
+        },
+        options: Options(listFormat: ListFormat.multi),
+      );
       List rawList = [];
       final resData = response.data;
       if (resData is Map) {
@@ -171,7 +225,10 @@ class CatalogService {
       } else if (resData is List) {
         rawList = resData;
       }
-      final products = rawList.map((e) => Product.fromJson(Map<String, dynamic>.from(e as Map))).where((p) => p.isEligible).toList();
+      final products = rawList
+          .map((e) => Product.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((p) => p.isEligible)
+          .toList();
       if (excludeUuid != null && excludeUuid.isNotEmpty) {
         return products.where((p) => p.id != excludeUuid).toList();
       }
