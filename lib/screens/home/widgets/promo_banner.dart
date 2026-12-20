@@ -515,18 +515,5 @@ class _PromoBannerState extends State<PromoBanner> {
         ),
       ),
     );
-              width: index == 0 ? 16 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: index == 0
-                    ? AppColors.primaryOrange
-                    : AppColors.border,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }
