@@ -280,6 +280,7 @@ class _PromoBannerState extends State<PromoBanner> {
 
     // 2. Render Campaigns if banners are empty but campaigns exist
     if (campaigns != null && campaigns.isNotEmpty) {
+      final isMobile = MediaQuery.of(context).size.width < 600;
       return Column(
         children: [
           SizedBox(
@@ -292,7 +293,7 @@ class _PromoBannerState extends State<PromoBanner> {
               itemCount: campaigns.length,
               itemBuilder: (context, index) {
                 final c = campaigns[index];
-                final imageUrl = ApiClient.apiImage(c.image);
+                final imageUrl = c.getImageUrl(isMobile);
 
                 return Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -341,7 +342,7 @@ class _PromoBannerState extends State<PromoBanner> {
                                   const SizedBox(height: 4),
 
                                   Text(
-                                    c.discountText.isNotEmpty ? c.discountText : '20% OFF',
+                                    c.discountText.isNotEmpty ? c.discountText : 'Special Offer',
                                     style: AppTextStyles.heading1.copyWith(
                                       fontSize: 22,
                                       fontWeight: FontWeight.w900,
@@ -352,7 +353,7 @@ class _PromoBannerState extends State<PromoBanner> {
                                   const SizedBox(height: 4),
 
                                   Text(
-                                    c.tagline.isNotEmpty ? c.tagline : 'Special Offer Today',
+                                    c.tagline.isNotEmpty ? c.tagline : c.description,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.bodySmall.copyWith(
@@ -398,12 +399,27 @@ class _PromoBannerState extends State<PromoBanner> {
                                   child: Image.network(
                                     imageUrl,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        const Icon(
-                                      Icons.shopping_bag_rounded,
-                                      size: 70,
-                                      color: AppColors.primaryOrange,
-                                    ),
+                                    errorBuilder: (context, error, stackTrace) {
+                                      final fallbackUrl = ApiClient.apiImage(c.image);
+                                      if (fallbackUrl != imageUrl && fallbackUrl.isNotEmpty) {
+                                        return Image.network(
+                                          fallbackUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (ctx, err, st) => Container(
+                                            color: Colors.grey[200],
+                                            child: const Center(
+                                              child: Icon(Icons.shopping_bag_rounded, size: 50, color: AppColors.primaryOrange),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      return Container(
+                                        color: Colors.grey[200],
+                                        child: const Center(
+                                          child: Icon(Icons.shopping_bag_rounded, size: 50, color: AppColors.primaryOrange),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
