@@ -1,5 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api_client.dart';
 import '../core/constants.dart';
@@ -93,38 +93,61 @@ class AuthService {
     }
   }
 
-  Future<({User user, String token})> signInWithGoogle() async {
+  /// Opens the Laravel Socialite GET redirect endpoint via browser navigation.
+  Future<bool> startGoogleOAuth() async {
     try {
-      final GoogleSignIn googleSignIn = GoogleSignIn(
-        serverClientId: kGoogleWebClientId,
-        scopes: ['email', 'profile'],
+      final url = Uri.parse('$kBaseUrl/auth/google/redirect');
+      final launched = await launchUrl(
+        url,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        throw 'Could not launch Google browser login.';
+      }
+      return launched;
+    } catch (e) {
+      if (e is String) rethrow;
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  /// Exchanges a short-lived 48-character social login code for a Sanctum Bearer token.
+  Future<({User user, String token})> exchangeSocialCode(String code) async {
+    final trimmedCode = code.trim();
+    if (trimmedCode.isEmpty) {
+      throw 'Invalid social authentication code.';
+    }
+
+    try {
+      final response = await _apiClient.dio.post(
+        '/auth/social/exchange',
+        data: {'code': trimmedCode},
       );
 
-      final GoogleSignInAccount? account = await googleSignIn.signIn();
-      if (account == null) {
-        throw 'Google Sign-In was cancelled.';
+      final resData = response.data;
+      if (resData is Map && resData['success'] == true && resData['data'] is Map) {
+        final data = resData['data'];
+        final user = User.fromJson(data['user']);
+        final token = data['token'].toString();
+
+        if (user.roles.isNotEmpty &&
+            !user.roles.contains('customer') &&
+            !user.roles.contains('user')) {
+          throw 'This account is assigned to a different portal. Please log in using the correct portal.';
+        }
+
+        if (user.status.toLowerCase() != 'active') {
+          throw 'Your account is currently inactive. Please contact support.';
+        }
+
+        await _storage.write(key: kTokenKey, value: token);
+        return (user: user, token: token);
+      } else {
+        final msg = resData is Map && resData['message'] != null
+            ? resData['message'].toString()
+            : 'Failed to complete Google Sign-In.';
+        throw msg;
       }
-
-      final GoogleSignInAuthentication googleAuth = await account.authentication;
-      final String? idToken = googleAuth.idToken ?? googleAuth.accessToken;
-
-      if (idToken == null || idToken.isEmpty) {
-        throw 'Failed to obtain Google authentication token.';
-      }
-
-      final response = await _apiClient.dio.post('/auth/google', data: {
-        'id_token': idToken,
-        'token': idToken,
-        'access_token': googleAuth.accessToken,
-        'device_name': 'Flutter App',
-      });
-
-      final data = response.data['data'];
-      final user = User.fromJson(data['user']);
-      final token = data['token'].toString();
-
-      await _storage.write(key: kTokenKey, value: token);
-      return (user: user, token: token);
     } catch (e) {
       if (e is String) rethrow;
       throw ApiClient.parseError(e);

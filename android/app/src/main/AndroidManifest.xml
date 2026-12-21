@@ -34,6 +34,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
+                    android:scheme="https"
+                    android:host="gosika.com.np" />
+                <data
                     android:scheme="gosika"
                     android:host="social-auth" />
             </intent-filter>

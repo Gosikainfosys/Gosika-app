@@ -37,6 +37,7 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthService _authService;
   final AppLinks _appLinks = AppLinks();
+  bool _isExchangingCode = false;
 
   AuthNotifier(this._authService) : super(AuthState(isLoading: true)) {
     checkAuth();
@@ -45,22 +46,58 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void _initDeepLinks() {
     _appLinks.uriLinkStream.listen((uri) async {
-      if (uri.host == 'social-auth') {
-        final token = uri.queryParameters['token'];
-        if (token != null && token.isNotEmpty) {
-          await handleSocialToken(token);
-        }
-      }
+      await _handleIncomingUri(uri);
     });
 
     _appLinks.getInitialLink().then((uri) async {
-      if (uri != null && uri.host == 'social-auth') {
-        final token = uri.queryParameters['token'];
-        if (token != null && token.isNotEmpty) {
-          await handleSocialToken(token);
-        }
+      if (uri != null) {
+        await _handleIncomingUri(uri);
       }
     });
+  }
+
+  Future<void> _handleIncomingUri(Uri uri) async {
+    if (uri.host == 'social-auth' || uri.path == '/social-auth') {
+      final code = uri.queryParameters['code'];
+      final token = uri.queryParameters['token'];
+      final error = uri.queryParameters['error'] ?? uri.queryParameters['message'];
+
+      if (error != null && error.isNotEmpty) {
+        state = AuthState(
+          user: null,
+          isLoading: false,
+          error: 'Google Sign-In failed: $error',
+        );
+        return;
+      }
+
+      if (code != null && code.isNotEmpty) {
+        await exchangeSocialCode(code);
+      } else if (token != null && token.isNotEmpty) {
+        await handleSocialToken(token);
+      }
+    }
+  }
+
+  Future<bool> exchangeSocialCode(String code) async {
+    if (_isExchangingCode) return false;
+    _isExchangingCode = true;
+    state = state.copyWith(isLoading: true, clearError: true);
+
+    try {
+      final result = await _authService.exchangeSocialCode(code);
+      state = AuthState(user: result.user, isLoading: false);
+      return true;
+    } catch (e) {
+      state = AuthState(
+        user: null,
+        isLoading: false,
+        error: e.toString(),
+      );
+      return false;
+    } finally {
+      _isExchangingCode = false;
+    }
   }
 
   Future<void> handleSocialToken(String token) async {
@@ -108,8 +145,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<bool> signInWithGoogle() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final result = await _authService.signInWithGoogle();
-      state = AuthState(user: result.user, isLoading: false);
+      final launched = await _authService.startGoogleOAuth();
+      if (!launched) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Could not launch browser for Google Sign-In.',
+        );
+        return false;
+      }
       return true;
     } catch (e) {
       state = AuthState(

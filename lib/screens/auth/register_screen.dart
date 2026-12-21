@@ -114,21 +114,33 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _handleGoogleSignIn() async {
     FocusScope.of(context).unfocus();
-    final success = await ref.read(authProvider.notifier).signInWithGoogle();
-    if (mounted && success && ref.read(authProvider).isAuthenticated) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Google Sign-In successful! Welcome to GOSIKA.'),
-          backgroundColor: AppColors.successGreen,
-        ),
-      );
-      context.go('/');
-    }
+    if (ref.read(authProvider).isLoading) return;
+    await ref.read(authProvider.notifier).signInWithGoogle();
   }
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      if (next.isAuthenticated && previous?.isAuthenticated != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Google Sign-In successful! Welcome to GOSIKA.'),
+            backgroundColor: AppColors.successGreen,
+          ),
+        );
+        context.go('/');
+      } else if (next.error != null && next.error != previous?.error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.error!),
+            backgroundColor: AppColors.errorRed,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppColors.creamBackground,

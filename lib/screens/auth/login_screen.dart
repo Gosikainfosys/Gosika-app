@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:provider/provider.dart';
+import 'package:provider/provider.dart' as p;
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -34,7 +34,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
-    // Dismiss keyboard
     FocusScope.of(context).unfocus();
 
     if (_formKey.currentState?.validate() ?? false) {
@@ -42,40 +41,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             _identifierController.text.trim(),
             _passwordController.text,
           );
-
-      if (mounted) {
-        final authState = ref.read(authProvider);
-        if (authState.isAuthenticated) {
-          try {
-            context.read<CartProvider>().fetchCart();
-          } catch (_) {}
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Login successful! Welcome back.'),
-              backgroundColor: AppColors.successGreen,
-            ),
-          );
-          context.go('/');
-        }
-      }
     }
   }
 
   Future<void> _handleGoogleSignIn() async {
     FocusScope.of(context).unfocus();
-    final success = await ref.read(authProvider.notifier).signInWithGoogle();
-    if (mounted && success && ref.read(authProvider).isAuthenticated) {
-      try {
-        context.read<CartProvider>().fetchCart();
-      } catch (_) {}
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Google Sign-In successful! Welcome back.'),
-          backgroundColor: AppColors.successGreen,
-        ),
-      );
-      context.go('/');
-    }
+    if (ref.read(authProvider).isLoading) return;
+    await ref.read(authProvider.notifier).signInWithGoogle();
   }
 
   @override
@@ -83,8 +55,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final authState = ref.watch(authProvider);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    ref.listen(authProvider, (previous, next) {
-      if (next.error != null && next.error != previous?.error) {
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      if (next.isAuthenticated && previous?.isAuthenticated != true) {
+        try {
+          context.read<CartProvider>().fetchCart();
+        } catch (_) {}
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Login successful! Welcome back.'),
+            backgroundColor: AppColors.successGreen,
+          ),
+        );
+        context.go('/');
+      } else if (next.error != null && next.error != previous?.error) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.error!),
@@ -97,7 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.creamBackground,
-      resizeToAvoidBottomInset: false, // Pinned background image
+      resizeToAvoidBottomInset: false,
       body: DecorativeBackground(
         child: Column(
           children: [
@@ -130,7 +113,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: [
                       const SizedBox(height: 8),
 
-                      // Logo (Larger 64 size)
+                      // Logo (64 size)
                       const GosikaLogo(
                         logoSize: 64,
                         showTagline: false,
