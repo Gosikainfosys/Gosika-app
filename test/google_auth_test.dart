@@ -3,51 +3,53 @@ import 'package:gosika_ecommerce_app/core/constants.dart';
 import 'package:gosika_ecommerce_app/models/user.dart';
 
 void main() {
-  group('Google Social Auth & Mobile Deep-Link Tests', () {
-    test('1. Mobile OAuth start URL uses GET redirect with client=mobile parameter', () {
-      final startUri = Uri.parse('$kBaseUrl/auth/google/redirect?client=mobile');
-      expect(startUri.scheme, equals('https'));
-      expect(startUri.host, equals('gosika.com.np'));
-      expect(startUri.path, equals('/api/v1/auth/google/redirect'));
-      expect(startUri.queryParameters['client'], equals('mobile'));
+  group('Native Google Sign-In & API Verification Tests', () {
+    test('1. Native Google endpoint URL is POST /api/v1/auth/google/native', () {
+      final nativeEndpointUri = Uri.parse('$kBaseUrl/auth/google/native');
+      expect(nativeEndpointUri.scheme, equals('https'));
+      expect(nativeEndpointUri.host, equals('gosika.com.np'));
+      expect(nativeEndpointUri.path, equals('/api/v1/auth/google/native'));
     });
 
-    test('2. Exchange code payload structure and role/status validation', () {
-      final validEnvelope = {
+    test('2. Response envelope parsing and role/status validation', () {
+      final successEnvelope = {
         'success': true,
-        'message': 'Social login completed.',
+        'message': 'Google login successful.',
         'data': {
-          'token': 'sanctum_bearer_token_xyz_123',
+          'token': 'sanctum_bearer_token_native_123',
           'user': {
-            'id': 'usr-uuid-123',
-            'name': 'Google User',
-            'first_name': 'Google',
+            'id': 'usr-native-123',
+            'name': 'Native User',
+            'first_name': 'Native',
             'last_name': 'User',
-            'email': 'googleuser@example.com',
+            'email': 'nativeuser@example.com',
             'status': 'active',
             'roles': ['customer'],
+            'email_verified_at': '2026-12-01T00:00:00.000000Z',
           }
-        }
+        },
+        'meta': {}
       };
 
-      final data = validEnvelope['data'] as Map<String, dynamic>;
+      expect(successEnvelope['success'], isTrue);
+      final data = successEnvelope['data'] as Map<String, dynamic>;
       final user = User.fromJson(data['user'] as Map<String, dynamic>);
-      expect(user.id, 'usr-uuid-123');
-      expect(user.email, 'googleuser@example.com');
-      expect(user.status, 'active');
+      expect(user.id, equals('usr-native-123'));
+      expect(user.email, equals('nativeuser@example.com'));
+      expect(user.status, equals('active'));
       expect(user.roles, contains('customer'));
     });
 
-    test('3. Non-customer portal account rejection rule', () {
+    test('3. Non-customer vendor account is flagged and prevented from customer login', () {
       final vendorEnvelope = {
         'success': true,
         'data': {
           'token': 'vendor_token',
           'user': {
             'id': 'usr-vendor',
-            'name': 'Vendor Owner',
+            'name': 'Vendor Admin',
             'first_name': 'Vendor',
-            'last_name': 'Owner',
+            'last_name': 'Admin',
             'email': 'vendor@example.com',
             'status': 'active',
             'roles': ['vendor'],
@@ -61,7 +63,7 @@ void main() {
       expect(isCustomer, isFalse);
     });
 
-    test('4. Inactive user account rejection rule', () {
+    test('4. Inactive user account validation', () {
       final inactiveEnvelope = {
         'success': true,
         'data': {
@@ -81,24 +83,6 @@ void main() {
       final data = inactiveEnvelope['data'] as Map<String, dynamic>;
       final user = User.fromJson(data['user'] as Map<String, dynamic>);
       expect(user.status, equals('inactive'));
-    });
-
-    test('5. Deep-link URI code and error extraction for mobile-auth/callback', () {
-      // Mobile HTTPS App Link
-      final appLinkUri = Uri.parse('https://gosika.com.np/mobile-auth/callback?code=48char_one_time_exchange_code_1234567890abcdef');
-      expect(appLinkUri.host, 'gosika.com.np');
-      expect(appLinkUri.path, '/mobile-auth/callback');
-      expect(appLinkUri.queryParameters['code'], '48char_one_time_exchange_code_1234567890abcdef');
-
-      // Mobile Custom Scheme
-      final schemeUri = Uri.parse('gosika://mobile-auth/callback?code=48char_one_time_exchange_code_1234567890abcdef');
-      expect(schemeUri.host, 'mobile-auth');
-      expect(schemeUri.path, '/callback');
-      expect(schemeUri.queryParameters['code'], '48char_one_time_exchange_code_1234567890abcdef');
-
-      // Cancellation error link
-      final errorUri = Uri.parse('gosika://mobile-auth/callback?error=access_denied');
-      expect(errorUri.queryParameters['error'], 'access_denied');
     });
   });
 }
