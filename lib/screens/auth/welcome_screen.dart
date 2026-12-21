@@ -15,7 +15,7 @@ class WelcomeScreen extends ConsumerWidget {
 
   Future<void> _handleGoogleSignIn(BuildContext context, WidgetRef ref) async {
     FocusScope.of(context).unfocus();
-    if (ref.read(authProvider).isLoading) return;
+    if (ref.read(authProvider).isGoogleLoading || ref.read(authProvider).isLoading) return;
     await ref.read(authProvider.notifier).signInWithGoogle();
   }
 
@@ -161,7 +161,7 @@ class WelcomeScreen extends ConsumerWidget {
                         provider: SocialProvider.google,
                         text: 'Continue with Google',
                         onTap: () => _handleGoogleSignIn(context, ref),
-                        isLoading: authState.isLoading,
+                        isLoading: authState.isGoogleLoading,
                       ),
                       const SizedBox(height: 16),
 

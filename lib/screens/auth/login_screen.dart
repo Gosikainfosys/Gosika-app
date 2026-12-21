@@ -46,7 +46,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _handleGoogleSignIn() async {
     FocusScope.of(context).unfocus();
-    if (ref.read(authProvider).isLoading) return;
+    if (ref.read(authProvider).isGoogleLoading || ref.read(authProvider).isLoading) return;
     await ref.read(authProvider.notifier).signInWithGoogle();
   }
 
@@ -246,7 +246,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         provider: SocialProvider.google,
                         text: 'Continue with Google',
                         onTap: _handleGoogleSignIn,
-                        isLoading: authState.isLoading,
+                        isLoading: authState.isGoogleLoading,
                       ),
                       const SizedBox(height: 28),
 

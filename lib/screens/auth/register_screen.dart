@@ -114,7 +114,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _handleGoogleSignIn() async {
     FocusScope.of(context).unfocus();
-    if (ref.read(authProvider).isLoading) return;
+    if (ref.read(authProvider).isGoogleLoading || ref.read(authProvider).isLoading) return;
     await ref.read(authProvider.notifier).signInWithGoogle();
   }
 
@@ -376,7 +376,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         provider: SocialProvider.google,
                         text: 'Continue with Google',
                         onTap: _handleGoogleSignIn,
-                        isLoading: ref.watch(authProvider).isLoading,
+                        isLoading: ref.watch(authProvider).isGoogleLoading,
                       ),
                       const SizedBox(height: 24),
 
