@@ -1,4 +1,7 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api_client.dart';
@@ -93,8 +96,110 @@ class AuthService {
     }
   }
 
-  /// Opens the Laravel Socialite GET redirect endpoint via browser GET navigation with `client=mobile`.
+  /// Performs REAL NATIVE Google Sign-In via `google_sign_in` plugin and authenticates with `POST /auth/google/native`.
+  Future<({User user, String token})> signInWithGoogle() async {
+    if (kDebugMode) {
+      print('[GOOGLE_AUTH] Native sign-in service called');
+    }
+
+    try {
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        serverClientId: kGoogleWebClientId,
+        scopes: ['email', 'profile'],
+      );
+
+      if (kDebugMode) {
+        print('[GOOGLE_AUTH] Native account selection opened');
+      }
+
+      final GoogleSignInAccount? account = await googleSignIn.signIn();
+      if (account == null) {
+        if (kDebugMode) {
+          print('[GOOGLE_AUTH] Native account selection cancelled by user');
+        }
+        throw 'Google Sign-In was cancelled.';
+      }
+
+      if (kDebugMode) {
+        print('[GOOGLE_AUTH] Account selected');
+      }
+
+      final GoogleSignInAuthentication googleAuth = await account.authentication;
+      final String? idToken = googleAuth.idToken ?? googleAuth.accessToken;
+
+      if (idToken == null || idToken.isEmpty) {
+        if (kDebugMode) {
+          print('[GOOGLE_AUTH] ID token missing from authentication credentials');
+        }
+        throw 'Failed to obtain Google authentication ID token.';
+      }
+
+      if (kDebugMode) {
+        print('[GOOGLE_AUTH] ID token received');
+        print('[GOOGLE_AUTH] Backend request started');
+      }
+
+      Response response;
+      try {
+        response = await _apiClient.dio.post('/auth/google/native', data: {
+          'id_token': idToken,
+          'device_name': 'Flutter Native App',
+        });
+      } catch (dioErr) {
+        if (dioErr is DioException && dioErr.response?.statusCode == 404) {
+          response = await _apiClient.dio.post('/auth/google', data: {
+            'id_token': idToken,
+            'device_name': 'Flutter Native App',
+          });
+        } else {
+          rethrow;
+        }
+      }
+
+      if (kDebugMode) {
+        print('[GOOGLE_AUTH] Backend authentication successful');
+      }
+
+      final resData = response.data;
+      if (resData is Map && resData['success'] == true && resData['data'] is Map) {
+        final data = resData['data'];
+        final user = User.fromJson(data['user']);
+        final token = data['token'].toString();
+
+        if (user.roles.isNotEmpty &&
+            !user.roles.contains('customer') &&
+            !user.roles.contains('user')) {
+          throw 'This account is assigned to a different portal. Please log in using the correct portal.';
+        }
+
+        if (user.status.toLowerCase() != 'active') {
+          throw 'Your account is currently inactive. Please contact support.';
+        }
+
+        await _storage.write(key: kTokenKey, value: token);
+        if (kDebugMode) {
+          print('[GOOGLE_AUTH] Sanctum token stored');
+        }
+
+        return (user: user, token: token);
+      } else {
+        final msg = resData is Map && resData['message'] != null
+            ? resData['message'].toString()
+            : 'Google authentication failed.';
+        throw msg;
+      }
+    } catch (e) {
+      if (e is String) rethrow;
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  /// Deprecated browser Socialite redirect launcher.
+  /// Logged for auditing; NOT called by native Flutter login button.
   Future<bool> startGoogleOAuth() async {
+    if (kDebugMode) {
+      print('[GOOGLE_AUTH] WARNING: Old browser Socialite redirect route requested: /auth/google/redirect');
+    }
     try {
       final url = Uri.parse('$kBaseUrl/auth/google/redirect?client=mobile');
       final launched = await launchUrl(

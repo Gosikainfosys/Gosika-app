@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,8 +54,6 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
   final AuthService _authService;
   final AppLinks _appLinks = AppLinks();
   bool _isExchangingCode = false;
-  bool _isGoogleOAuthPending = false;
-  Timer? _oauthTimeoutTimer;
 
   AuthNotifier(this._authService) : super(AuthState(isLoading: true)) {
     WidgetsBinding.instance.addObserver(this);
@@ -65,27 +64,10 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _oauthTimeoutTimer?.cancel();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _isGoogleOAuthPending) {
-      // When user resumes Flutter app from browser, give deep link stream 2.5s to arrive
-      Future.delayed(const Duration(milliseconds: 2500), () {
-        if (_isGoogleOAuthPending && !_isExchangingCode && this.state.user == null) {
-          _cancelGoogleOAuth(
-            reason: 'Google Sign-In was not completed in the app. Please try again.',
-          );
-        }
-      });
-    }
-  }
-
   void _cancelGoogleOAuth({String? reason}) {
-    _isGoogleOAuthPending = false;
-    _oauthTimeoutTimer?.cancel();
     state = state.copyWith(
       isGoogleLoading: false,
       error: reason,
@@ -142,12 +124,10 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
   Future<bool> exchangeSocialCode(String code) async {
     if (_isExchangingCode) return false;
     _isExchangingCode = true;
-    _oauthTimeoutTimer?.cancel();
     state = state.copyWith(isGoogleLoading: true, clearError: true);
 
     try {
       final result = await _authService.exchangeSocialCode(code);
-      _isGoogleOAuthPending = false;
       state = AuthState(
         user: result.user,
         isLoading: false,
@@ -167,7 +147,6 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
     try {
       await _authService.handleSocialToken(token);
       final user = await _authService.getMe();
-      _isGoogleOAuthPending = false;
       state = AuthState(
         user: user,
         isLoading: false,
@@ -218,30 +197,32 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
     }
   }
 
+  /// Triggers standard NATIVE Google Sign-In on device. Never calls browser redirect.
   Future<bool> signInWithGoogle() async {
-    _oauthTimeoutTimer?.cancel();
-    _isGoogleOAuthPending = true;
-
     state = state.copyWith(isGoogleLoading: true, clearError: true);
 
-    // 45s safety timeout
-    _oauthTimeoutTimer = Timer(const Duration(seconds: 45), () {
-      if (_isGoogleOAuthPending && !_isExchangingCode && state.user == null) {
-        _cancelGoogleOAuth(
-          reason: 'Google Sign-In timed out. Please tap Continue with Google again.',
-        );
-      }
-    });
-
     try {
-      final launched = await _authService.startGoogleOAuth();
-      if (!launched) {
-        _cancelGoogleOAuth(reason: 'Could not launch browser for Google Sign-In.');
-        return false;
-      }
+      final result = await _authService.signInWithGoogle();
+      state = AuthState(
+        user: result.user,
+        isLoading: false,
+        isGoogleLoading: false,
+      );
       return true;
     } catch (e) {
-      _cancelGoogleOAuth(reason: e.toString());
+      final errStr = e.toString();
+      if (errStr.contains('cancelled') || errStr.contains('canceled')) {
+        if (kDebugMode) {
+          print('[GOOGLE_AUTH] Native account selection cancelled by user');
+        }
+        _cancelGoogleOAuth();
+        return false;
+      }
+
+      if (kDebugMode) {
+        print('[GOOGLE_AUTH] Native sign-in failed: $e');
+      }
+      _cancelGoogleOAuth(reason: errStr);
       return false;
     }
   }

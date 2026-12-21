@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as p;
@@ -45,6 +46,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleGoogleSignIn() async {
+    if (kDebugMode) {
+      print('[GOOGLE_AUTH] Login button pressed');
+    }
     FocusScope.of(context).unfocus();
     if (ref.read(authProvider).isGoogleLoading || ref.read(authProvider).isLoading) return;
     await ref.read(authProvider.notifier).signInWithGoogle();
@@ -57,6 +61,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     ref.listen<AuthState>(authProvider, (previous, next) {
       if (next.isAuthenticated && previous?.isAuthenticated != true) {
+        if (kDebugMode) {
+          print('[GOOGLE_AUTH] Navigation completed');
+        }
         try {
           context.read<CartProvider>().fetchCart();
         } catch (_) {}
