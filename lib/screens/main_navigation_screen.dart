@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
 import 'account/account_screen.dart';
+import 'account/wishlist_screen.dart';
 import 'cart/cart_screen.dart';
 import 'catalog/category_screen.dart';
 import 'home/home_screen.dart';
 import 'home/widgets/floating_bottom_nav.dart';
-import 'message/message_screen.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
@@ -18,20 +18,20 @@ class MainNavigationScreen extends ConsumerStatefulWidget {
 }
 
 class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
-  int _selectedIndex = 2; // Default to Home (Center Floating Button)
+  int _selectedIndex = 0; // Default to Home (Index 0, extreme left)
   bool _bannerDismissed = false;
   bool _isSendingOtp = false;
 
   final List<Widget> _screens = const [
-    CategoryScreen(), // Index 0: Category
-    MessageScreen(),  // Index 1: Message
-    HomeScreen(),     // Index 2: Home
-    CartScreen(),     // Index 3: Cart
-    AccountScreen(),  // Index 4: Account
+    HomeScreen(),     // Index 0: Home (Extreme Left)
+    CategoryScreen(), // Index 1: Categories
+    CartScreen(),     // Index 2: Cart (Middle)
+    WishlistScreen(), // Index 3: Wishlist
+    AccountScreen(),  // Index 4: Account (Extreme Right)
   ];
 
   void _onItemTapped(int index) {
-    final requiresAuth = [1, 3, 4].contains(index); // Message (1), Cart (3), Account (4)
+    final requiresAuth = [3, 4].contains(index); // Wishlist (3), Account (4)
     final isAuthenticated = ref.read(authProvider).isAuthenticated;
 
     if (requiresAuth && !isAuthenticated) {

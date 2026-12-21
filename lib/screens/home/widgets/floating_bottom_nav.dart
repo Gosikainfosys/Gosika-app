@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../widgets/cart_icon_badge.dart';
-import '../../../widgets/cart_bottom_sheet.dart';
 
 class FloatingBottomNav extends StatelessWidget {
   final int selectedIndex;
@@ -18,153 +17,120 @@ class FloatingBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 85,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          // White Floating Container Card
-          Container(
-            height: 64,
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(32),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1A000000),
-                  blurRadius: 18,
-                  offset: Offset(0, 6),
-                ),
-              ],
+    final navItems = [
+      {'label': 'Home', 'icon': Icons.home_outlined, 'activeIcon': Icons.home_rounded},
+      {'label': 'Categories', 'icon': Icons.grid_view_outlined, 'activeIcon': Icons.grid_view_rounded},
+      {'label': 'Cart', 'icon': Icons.shopping_bag_outlined, 'activeIcon': Icons.shopping_bag_rounded},
+      {'label': 'Wishlist', 'icon': Icons.favorite_border_rounded, 'activeIcon': Icons.favorite_rounded},
+      {'label': 'Account', 'icon': Icons.person_outline_rounded, 'activeIcon': Icons.person_rounded},
+    ];
+
+    return Container(
+      height: 80,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Container(
+        height: 64,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(32),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A000000),
+              blurRadius: 20,
+              offset: Offset(0, 6),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+          ],
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final totalWidth = constraints.maxWidth;
+            final itemWidth = totalWidth / navItems.length;
+            const indicatorWidth = 56.0;
+            const indicatorHeight = 48.0;
+            final leftPosition = selectedIndex * itemWidth + (itemWidth - indicatorWidth) / 2;
+
+            return Stack(
+              alignment: Alignment.centerLeft,
               children: [
-                // Item 0: Category
-                _buildNavItem(
-                  index: 0,
-                  icon: Icons.grid_view_outlined,
-                  activeIcon: Icons.grid_view_rounded,
-                  label: 'Category',
+                // Glowing Sliding Active Indicator Pill
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.easeInOutCubic,
+                  left: leftPosition,
+                  top: (64 - indicatorHeight) / 2,
+                  child: Container(
+                    width: indicatorWidth,
+                    height: indicatorHeight,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF6500), Color(0xFFFFB52E)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFF6500).withValues(alpha: 0.35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
 
-                // Item 1: Message
-                _buildNavItem(
-                  index: 1,
-                  icon: Icons.chat_bubble_outline_rounded,
-                  activeIcon: Icons.chat_bubble_rounded,
-                  label: 'Message',
-                ),
+                // Navigation Items Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: List.generate(navItems.length, (index) {
+                    final item = navItems[index];
+                    final isSelected = selectedIndex == index;
+                    final isCart = index == 2;
 
-                // Space reserved for Central Floating Home Button
-                const SizedBox(width: 52),
-
-                // Item 3: Cart (with reactive badge and animation)
-                _buildCartNavItem(context, index: 3, label: 'Cart'),
-
-                // Item 4: Account
-                _buildNavItem(
-                  index: 4,
-                  icon: Icons.person_outline_rounded,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Account',
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => onItemTapped(index),
+                        behavior: HitTestBehavior.opaque,
+                        child: SizedBox(
+                          height: 64,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              isCart
+                                  ? CartIconBadge(
+                                      iconKey: cartIconKey,
+                                      iconColor: isSelected ? Colors.white : AppColors.secondaryText,
+                                      size: 22,
+                                    )
+                                  : Icon(
+                                      isSelected ? (item['activeIcon'] as IconData) : (item['icon'] as IconData),
+                                      color: isSelected ? Colors.white : AppColors.secondaryText,
+                                      size: 22,
+                                    ),
+                              const SizedBox(height: 2),
+                              Text(
+                                item['label'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  fontSize: 10,
+                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                  color: isSelected ? Colors.white : AppColors.secondaryText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ],
-            ),
-          ),
-
-          // Central Floating Home Button (Overlapping) -> Index 2 (Home)
-          Positioned(
-            top: 2,
-            child: GestureDetector(
-              onTap: () => onItemTapped(2),
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primaryOrange,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryOrange.withValues(alpha: 0.45),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.home_rounded,
-                  color: AppColors.white,
-                  size: selectedIndex == 2 ? 30 : 26,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCartNavItem(BuildContext context, {required int index, required String label}) {
-    final isSelected = selectedIndex == index;
-
-    return GestureDetector(
-      onTap: () => onItemTapped(index),
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CartIconBadge(
-            iconKey: cartIconKey,
-            iconColor: isSelected ? AppColors.primaryOrange : AppColors.secondaryText,
-            size: 22,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: AppTextStyles.bodySmall.copyWith(
-              fontSize: 10,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? AppColors.primaryOrange : AppColors.secondaryText,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required int index,
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-  }) {
-    final isSelected = selectedIndex == index;
-
-    return GestureDetector(
-      onTap: () => onItemTapped(index),
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            isSelected ? activeIcon : icon,
-            color: isSelected ? AppColors.primaryOrange : AppColors.secondaryText,
-            size: 22,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: AppTextStyles.bodySmall.copyWith(
-              fontSize: 10,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? AppColors.primaryOrange : AppColors.secondaryText,
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }
 }
+
