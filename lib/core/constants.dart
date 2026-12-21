@@ -26,9 +26,9 @@ const String kTokenKey = 'gosika_token';
 
 // Google Authentication Configuration
 const String kGoogleWebClientId =
-    '962580735721-2lt123pqoi2ovrpuno025bh57d81bk08.apps.googleusercontent.com';
+    '863782018816-h1hj73t8522slo2aorja1fn3p853gggr.apps.googleusercontent.com';
 const String kGoogleAndroidClientId =
-    '962580735721-lfn2kj4lg00tg8rrtdt6r9k09dshhvab.apps.googleusercontent.com';
+    '863782018816-8cqune7rg419gd7pjtm4o91ftl9c01kn.apps.googleusercontent.com';
 
 // Currency Formatter
 String formatNPR(dynamic amount) {
