@@ -108,6 +108,11 @@ class AuthService {
         scopes: ['email', 'profile'],
       );
 
+      // Force sign-out first to guarantee a fresh ID token for this login attempt
+      try {
+        await googleSignIn.signOut();
+      } catch (_) {}
+
       if (kDebugMode) {
         print('[GOOGLE_AUTH] Native account selection opened');
       }
@@ -125,13 +130,13 @@ class AuthService {
       }
 
       final GoogleSignInAuthentication googleAuth = await account.authentication;
-      final String? idToken = googleAuth.idToken ?? googleAuth.accessToken;
+      final String? idToken = googleAuth.idToken;
 
       if (idToken == null || idToken.isEmpty) {
         if (kDebugMode) {
-          print('[GOOGLE_AUTH] ID token missing from authentication credentials');
+          print('[GOOGLE_AUTH] ID token missing from Google credentials');
         }
-        throw 'Failed to obtain Google authentication ID token.';
+        throw 'Failed to obtain Google authentication ID token. Please verify Google Sign-In configuration.';
       }
 
       if (kDebugMode) {
@@ -139,22 +144,10 @@ class AuthService {
         print('[GOOGLE_AUTH] Backend request started');
       }
 
-      Response response;
-      try {
-        response = await _apiClient.dio.post('/auth/google/native', data: {
-          'id_token': idToken,
-          'device_name': 'Flutter Native App',
-        });
-      } catch (dioErr) {
-        if (dioErr is DioException && dioErr.response?.statusCode == 404) {
-          response = await _apiClient.dio.post('/auth/google', data: {
-            'id_token': idToken,
-            'device_name': 'Flutter Native App',
-          });
-        } else {
-          rethrow;
-        }
-      }
+      final response = await _apiClient.dio.post('/auth/google/native', data: {
+        'id_token': idToken,
+        'device_name': 'Flutter Native App',
+      });
 
       if (kDebugMode) {
         print('[GOOGLE_AUTH] Backend authentication successful');
