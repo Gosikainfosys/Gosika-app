@@ -114,7 +114,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _handleGoogleSignIn() async {
     FocusScope.of(context).unfocus();
-    context.push('/auth/google-webview');
+    final success = await ref.read(authProvider.notifier).signInWithGoogle();
+    if (mounted && success && ref.read(authProvider).isAuthenticated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Google Sign-In successful! Welcome to GOSIKA.'),
+          backgroundColor: AppColors.successGreen,
+        ),
+      );
+      context.go('/');
+    }
   }
 
   @override

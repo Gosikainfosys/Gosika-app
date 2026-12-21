@@ -14,7 +14,17 @@ class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   Future<void> _handleGoogleSignIn(BuildContext context, WidgetRef ref) async {
-    context.push('/auth/google-webview');
+    FocusScope.of(context).unfocus();
+    final success = await ref.read(authProvider.notifier).signInWithGoogle();
+    if (context.mounted && success && ref.read(authProvider).isAuthenticated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Google Sign-In successful! Welcome to GOSIKA.'),
+          backgroundColor: AppColors.successGreen,
+        ),
+      );
+      context.go('/');
+    }
   }
 
   @override

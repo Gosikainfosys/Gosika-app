@@ -1,5 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/api_client.dart';
 import '../core/constants.dart';
@@ -93,14 +93,38 @@ class AuthService {
     }
   }
 
-  Future<void> signInWithGoogle() async {
+  Future<({User user, String token})> signInWithGoogle() async {
     try {
-      final origin = kBaseUrl.replaceFirst('/api/v1', '');
-      final url = Uri.parse('$origin/api/v1/auth/google/redirect');
-      final launched = await launchUrl(url, mode: LaunchMode.externalApplication);
-      if (!launched) {
-        throw 'Could not launch Google Sign-In';
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        serverClientId: kGoogleWebClientId,
+        scopes: ['email', 'profile'],
+      );
+
+      final GoogleSignInAccount? account = await googleSignIn.signIn();
+      if (account == null) {
+        throw 'Google Sign-In was cancelled.';
       }
+
+      final GoogleSignInAuthentication googleAuth = await account.authentication;
+      final String? idToken = googleAuth.idToken ?? googleAuth.accessToken;
+
+      if (idToken == null || idToken.isEmpty) {
+        throw 'Failed to obtain Google authentication token.';
+      }
+
+      final response = await _apiClient.dio.post('/auth/google', data: {
+        'id_token': idToken,
+        'token': idToken,
+        'access_token': googleAuth.accessToken,
+        'device_name': 'Flutter App',
+      });
+
+      final data = response.data['data'];
+      final user = User.fromJson(data['user']);
+      final token = data['token'].toString();
+
+      await _storage.write(key: kTokenKey, value: token);
+      return (user: user, token: token);
     } catch (e) {
       if (e is String) rethrow;
       throw ApiClient.parseError(e);

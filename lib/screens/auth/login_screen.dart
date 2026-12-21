@@ -63,7 +63,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _handleGoogleSignIn() async {
     FocusScope.of(context).unfocus();
-    context.push('/auth/google-webview');
+    final success = await ref.read(authProvider.notifier).signInWithGoogle();
+    if (mounted && success && ref.read(authProvider).isAuthenticated) {
+      try {
+        context.read<CartProvider>().fetchCart();
+      } catch (_) {}
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Google Sign-In successful! Welcome back.'),
+          backgroundColor: AppColors.successGreen,
+        ),
+      );
+      context.go('/');
+    }
   }
 
   @override

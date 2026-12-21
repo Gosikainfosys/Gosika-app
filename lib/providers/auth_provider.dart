@@ -108,8 +108,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<bool> signInWithGoogle() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      await _authService.signInWithGoogle();
-      state = state.copyWith(isLoading: false);
+      final result = await _authService.signInWithGoogle();
+      state = AuthState(user: result.user, isLoading: false);
       return true;
     } catch (e) {
       state = AuthState(
