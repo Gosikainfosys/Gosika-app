@@ -1,9 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gosika_ecommerce_app/core/constants.dart';
 import 'package:gosika_ecommerce_app/models/user.dart';
 
 void main() {
-  group('Google Social Auth & Code Exchange Tests', () {
-    test('1. Exchange code payload structure and role/status validation', () {
+  group('Google Social Auth & Mobile Deep-Link Tests', () {
+    test('1. Mobile OAuth start URL uses GET redirect with client=mobile parameter', () {
+      final startUri = Uri.parse('$kBaseUrl/auth/google/redirect?client=mobile');
+      expect(startUri.scheme, equals('https'));
+      expect(startUri.host, equals('gosika.com.np'));
+      expect(startUri.path, equals('/api/v1/auth/google/redirect'));
+      expect(startUri.queryParameters['client'], equals('mobile'));
+    });
+
+    test('2. Exchange code payload structure and role/status validation', () {
       final validEnvelope = {
         'success': true,
         'message': 'Social login completed.',
@@ -29,7 +38,7 @@ void main() {
       expect(user.roles, contains('customer'));
     });
 
-    test('2. Non-customer portal account rejection rule', () {
+    test('3. Non-customer portal account rejection rule', () {
       final vendorEnvelope = {
         'success': true,
         'data': {
@@ -52,7 +61,7 @@ void main() {
       expect(isCustomer, isFalse);
     });
 
-    test('3. Inactive user account rejection rule', () {
+    test('4. Inactive user account rejection rule', () {
       final inactiveEnvelope = {
         'success': true,
         'data': {
@@ -74,15 +83,22 @@ void main() {
       expect(user.status, equals('inactive'));
     });
 
-    test('4. URI code extraction for deep links', () {
-      final appLinkUri = Uri.parse('https://gosika.com.np/social-auth?code=48char_one_time_exchange_code_1234567890abcdef');
+    test('5. Deep-link URI code and error extraction for mobile-auth/callback', () {
+      // Mobile HTTPS App Link
+      final appLinkUri = Uri.parse('https://gosika.com.np/mobile-auth/callback?code=48char_one_time_exchange_code_1234567890abcdef');
       expect(appLinkUri.host, 'gosika.com.np');
-      expect(appLinkUri.path, '/social-auth');
+      expect(appLinkUri.path, '/mobile-auth/callback');
       expect(appLinkUri.queryParameters['code'], '48char_one_time_exchange_code_1234567890abcdef');
 
-      final schemeUri = Uri.parse('gosika://social-auth?code=48char_one_time_exchange_code_1234567890abcdef');
-      expect(schemeUri.host, 'social-auth');
+      // Mobile Custom Scheme
+      final schemeUri = Uri.parse('gosika://mobile-auth/callback?code=48char_one_time_exchange_code_1234567890abcdef');
+      expect(schemeUri.host, 'mobile-auth');
+      expect(schemeUri.path, '/callback');
       expect(schemeUri.queryParameters['code'], '48char_one_time_exchange_code_1234567890abcdef');
+
+      // Cancellation error link
+      final errorUri = Uri.parse('gosika://mobile-auth/callback?error=access_denied');
+      expect(errorUri.queryParameters['error'], 'access_denied');
     });
   });
 }

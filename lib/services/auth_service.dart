@@ -93,10 +93,10 @@ class AuthService {
     }
   }
 
-  /// Opens the Laravel Socialite GET redirect endpoint via browser navigation.
+  /// Opens the Laravel Socialite GET redirect endpoint via browser GET navigation with `client=mobile`.
   Future<bool> startGoogleOAuth() async {
     try {
-      final url = Uri.parse('$kBaseUrl/auth/google/redirect');
+      final url = Uri.parse('$kBaseUrl/auth/google/redirect?client=mobile');
       final launched = await launchUrl(
         url,
         mode: LaunchMode.externalApplication,

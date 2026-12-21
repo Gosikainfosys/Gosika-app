@@ -57,16 +57,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> _handleIncomingUri(Uri uri) async {
-    if (uri.host == 'social-auth' || uri.path == '/social-auth') {
+    final host = uri.host.toLowerCase();
+    final path = uri.path.toLowerCase();
+
+    final isMobileAuth = host == 'mobile-auth' ||
+        path == '/mobile-auth/callback' ||
+        path == '/mobile-auth';
+    final isSocialAuth = host == 'social-auth' || path == '/social-auth';
+
+    if (isMobileAuth || isSocialAuth) {
       final code = uri.queryParameters['code'];
       final token = uri.queryParameters['token'];
       final error = uri.queryParameters['error'] ?? uri.queryParameters['message'];
 
       if (error != null && error.isNotEmpty) {
+        final friendlyError = error == 'access_denied'
+            ? 'Google Sign-In was cancelled or denied.'
+            : 'Google Sign-In failed: $error';
         state = AuthState(
           user: null,
           isLoading: false,
-          error: 'Google Sign-In failed: $error',
+          error: friendlyError,
         );
         return;
       }

@@ -39,6 +39,9 @@
                 <data
                     android:scheme="gosika"
                     android:host="social-auth" />
+                <data
+                    android:scheme="gosika"
+                    android:host="mobile-auth" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
