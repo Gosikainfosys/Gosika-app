@@ -2,13 +2,13 @@ import 'package:flutter/material.dart' hide Banner;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
+
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/deal_product.dart';
 import '../../models/product.dart';
-import '../../providers/address_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/catalog_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -67,7 +67,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   ModernProductData _mapDealProduct(DealProduct deal) {
     final img = ApiClient.apiImage(deal.imageUrl);
-    final disc = deal.discountPercentage > 0 ? '-${deal.discountPercentage}%' : '';
+    final disc = deal.discountPercentage > 0
+        ? '-${deal.discountPercentage}%'
+        : '';
 
     final product = Product(
       id: deal.id,
@@ -92,7 +94,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       subtitle: deal.brandName ?? 'Best Deal',
       imageUrl: img,
       currentPrice: formatNPR(deal.price),
-      oldPrice: deal.compareAtPrice != null ? formatNPR(deal.compareAtPrice) : null,
+      oldPrice: deal.compareAtPrice != null
+          ? formatNPR(deal.compareAtPrice)
+          : null,
       discountBadge: disc,
       rating: deal.ratingAvg > 0 ? deal.ratingAvg : 4.5,
       reviewsCount: deal.ratingCount > 0 ? deal.ratingCount : 120,
@@ -102,17 +106,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   ModernProductData _mapProduct(Product product) {
     final img = ApiClient.apiImage(product.image);
-    final discPercentage = (product.compareAtPrice != null && product.compareAtPrice! > product.price)
-        ? (((product.compareAtPrice! - product.price) / product.compareAtPrice!) * 100).round()
+    final discPercentage =
+        (product.compareAtPrice != null &&
+            product.compareAtPrice! > product.price)
+        ? (((product.compareAtPrice! - product.price) /
+                      product.compareAtPrice!) *
+                  100)
+              .round()
         : 0;
 
     return ModernProductData(
       id: product.id,
       title: product.name,
-      subtitle: product.shortDescription ?? (product.categoryName ?? 'Featured Item'),
+      subtitle:
+          product.shortDescription ?? (product.categoryName ?? 'Featured Item'),
       imageUrl: img,
       currentPrice: formatNPR(product.price),
-      oldPrice: product.compareAtPrice != null ? formatNPR(product.compareAtPrice) : null,
+      oldPrice: product.compareAtPrice != null
+          ? formatNPR(product.compareAtPrice)
+          : null,
       discountBadge: discPercentage > 0 ? '-$discPercentage%' : '',
       rating: product.ratingAvg > 0 ? product.ratingAvg : 4.6,
       reviewsCount: product.ratingCount > 0 ? product.ratingCount : 90,
@@ -170,8 +182,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Real API User Info
     final String userName = isAuthenticated && user != null
         ? (user.fullName.isNotEmpty
-            ? user.fullName
-            : (user.firstName.isNotEmpty ? user.firstName : 'User'))
+              ? user.fullName
+              : (user.firstName.isNotEmpty ? user.firstName : 'User'))
         : 'Guest';
 
     final String? userAvatarUrl = isAuthenticated ? user?.avatarUrl : null;
@@ -189,14 +201,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _priceRangeValues.end < 150000;
 
     // Calculate exact bottom position of the search box dynamically
-    final double maxScrollable = 26.0 + 54.0 + 4.0;
-    final double currentOffset = _scrollController.hasClients ? _scrollController.offset : 0.0;
+    final double maxScrollable = 52.0 + 6.0;
+    final double currentOffset = _scrollController.hasClients
+        ? _scrollController.offset
+        : 0.0;
     final double progress = (currentOffset / maxScrollable).clamp(0.0, 1.0);
-    final double currentSearchTop = (mediaTopPadding + 26.0 + 54.0 + 4.0) * (1.0 - progress) + (mediaTopPadding + 6.0) * progress;
+    final double currentSearchTop =
+        (mediaTopPadding + 52.0 + 6.0) * (1.0 - progress) +
+        (mediaTopPadding + 6.0) * progress;
     final double overlayTop = currentSearchTop + 46.0;
 
-    final double availableOverlayHeight = (MediaQuery.of(context).size.height - overlayTop - keyboardHeight - 12)
-        .clamp(120.0, MediaQuery.of(context).size.height * 0.70);
+    final double availableOverlayHeight =
+        (MediaQuery.of(context).size.height - overlayTop - keyboardHeight - 12)
+            .clamp(120.0, MediaQuery.of(context).size.height * 0.70);
 
     return Scaffold(
       backgroundColor: AppColors.creamBackground,
@@ -273,12 +290,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         // ACTIVE SEARCH & FILTER RESULTS HEADER & CHIPS
                         if (isSearchingOrFiltered) ...[
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Search Results for "${_searchQuery.isNotEmpty ? _searchQuery : 'Filter Results'}"',
@@ -291,7 +312,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       const SizedBox(height: 2),
                                       const Text(
                                         'Showing products matching filters',
-                                        style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: AppColors.secondaryText,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -299,15 +323,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 GestureDetector(
                                   onTap: () => _openOverlay(isFilter: true),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: AppColors.paleOrange,
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: AppColors.primaryOrange.withValues(alpha: 0.3)),
+                                      border: Border.all(
+                                        color: AppColors.primaryOrange
+                                            .withValues(alpha: 0.3),
+                                      ),
                                     ),
                                     child: const Row(
                                       children: [
-                                        Icon(Icons.tune_rounded, size: 14, color: AppColors.primaryOrange),
+                                        Icon(
+                                          Icons.tune_rounded,
+                                          size: 14,
+                                          color: AppColors.primaryOrange,
+                                        ),
                                         SizedBox(width: 4),
                                         Text(
                                           'Filter',
@@ -324,22 +358,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 const SizedBox(width: 6),
                                 PopupMenuButton<String>(
                                   initialValue: _selectedSort,
-                                  onSelected: (val) => setState(() => _selectedSort = val),
-                                  itemBuilder: (context) => ['Relevance', 'Price: Low to High', 'Price: High to Low', 'Top Rated'].map((s) {
-                                    return PopupMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12)));
-                                  }).toList(),
+                                  onSelected: (val) =>
+                                      setState(() => _selectedSort = val),
+                                  itemBuilder: (context) =>
+                                      [
+                                        'Relevance',
+                                        'Price: Low to High',
+                                        'Price: High to Low',
+                                        'Top Rated',
+                                      ].map((s) {
+                                        return PopupMenuItem(
+                                          value: s,
+                                          child: Text(
+                                            s,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFF3F4F6),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Row(
                                       children: [
-                                        Icon(Icons.swap_vert_rounded, size: 14, color: AppColors.darkText),
+                                        Icon(
+                                          Icons.swap_vert_rounded,
+                                          size: 14,
+                                          color: AppColors.darkText,
+                                        ),
                                         SizedBox(width: 4),
-                                        Text('Sort', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.darkText)),
-                                        Icon(Icons.arrow_drop_down_rounded, size: 16, color: AppColors.darkText),
+                                        Text(
+                                          'Sort',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.darkText,
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.arrow_drop_down_rounded,
+                                          size: 16,
+                                          color: AppColors.darkText,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -355,26 +422,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Row(
                               children: [
-                                if (_priceRangeValues.start > 0 || _priceRangeValues.end < 150000)
+                                if (_priceRangeValues.start > 0 ||
+                                    _priceRangeValues.end < 150000)
                                   _buildActiveFilterChip(
                                     'Price: NPR ${(_priceRangeValues.start / 1000).round()}k – ${(_priceRangeValues.end / 1000).round()}k',
-                                    () => setState(() => _priceRangeValues = const RangeValues(0, 150000)),
+                                    () => setState(
+                                      () => _priceRangeValues =
+                                          const RangeValues(0, 150000),
+                                    ),
                                   ),
                                 if (_selectedRating != null)
                                   _buildActiveFilterChip(
                                     '★ $_selectedRating+ Rating',
-                                    () => setState(() => _selectedRating = null),
+                                    () =>
+                                        setState(() => _selectedRating = null),
                                   ),
-                                ..._selectedBrands.map((b) => _buildActiveFilterChip('Brand: $b', () {
-                                  setState(() => _selectedBrands.remove(b));
-                                })),
-                                ..._selectedCategories.map((c) => _buildActiveFilterChip('Cat: $c', () {
-                                  setState(() => _selectedCategories.remove(c));
-                                })),
+                                ..._selectedBrands.map(
+                                  (b) => _buildActiveFilterChip(
+                                    'Brand: $b',
+                                    () {
+                                      setState(() => _selectedBrands.remove(b));
+                                    },
+                                  ),
+                                ),
+                                ..._selectedCategories.map(
+                                  (c) => _buildActiveFilterChip('Cat: $c', () {
+                                    setState(
+                                      () => _selectedCategories.remove(c),
+                                    );
+                                  }),
+                                ),
                                 TextButton.icon(
                                   onPressed: _resetFilters,
-                                  icon: const Icon(Icons.refresh_rounded, size: 13, color: AppColors.primaryOrange),
-                                  label: const Text('Clear All', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryOrange)),
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 13,
+                                    color: AppColors.primaryOrange,
+                                  ),
+                                  label: const Text(
+                                    'Clear All',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primaryOrange,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -393,7 +485,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               baseColor: Colors.grey[300]!,
                               highlightColor: Colors.grey[100]!,
                               child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 16),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
                                 height: 195,
                                 decoration: BoxDecoration(
                                   color: AppColors.white,
@@ -401,9 +495,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ),
                               ),
                             ),
-                            error: (err, stack) => PromoBanner(
-                              banners: bannersAsync.value,
-                            ),
+                            error: (err, stack) =>
+                                PromoBanner(banners: bannersAsync.value),
                           ),
 
                           const SizedBox(height: 16),
@@ -423,7 +516,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           const SizedBox(height: 12),
 
                           categoriesAsync.when(
-                            data: (categories) => CategoryCarousel(apiCategories: categories),
+                            data: (categories) =>
+                                CategoryCarousel(apiCategories: categories),
                             loading: () => const CategoryCarousel(),
                             error: (err, stack) => const CategoryCarousel(),
                           ),
@@ -441,7 +535,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                           dealsAsync.when(
                             data: (deals) {
-                              final list = deals.where((d) => d.isEligible).map(_mapDealProduct).toList();
+                              final list = deals
+                                  .where((d) => d.isEligible)
+                                  .map(_mapDealProduct)
+                                  .toList();
                               if (list.isEmpty) {
                                 return const SizedBox.shrink();
                               }
@@ -449,11 +546,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 height: 250,
                                 child: ListView.builder(
                                   scrollDirection: Axis.horizontal,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
                                   itemCount: list.length,
                                   itemBuilder: (context, index) {
                                     return Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
                                       child: ModernProductCard(
                                         product: list[index],
                                         cartIconKey: _cartIconKey,
@@ -467,11 +568,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               height: 250,
                               child: ListView.builder(
                                 scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
                                 itemCount: 4,
                                 itemBuilder: (context, index) {
                                   return Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
                                     child: Shimmer.fromColors(
                                       baseColor: Colors.grey[300]!,
                                       highlightColor: Colors.grey[100]!,
@@ -479,7 +584,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         width: 175,
                                         decoration: BoxDecoration(
                                           color: AppColors.white,
-                                          borderRadius: BorderRadius.circular(20),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -495,7 +602,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                         // FEATURED PRODUCTS / SEARCH RESULTS GRID SECTION
                         SectionHeader(
-                          title: isSearchingOrFiltered ? 'Search Products' : 'Featured Products',
+                          title: isSearchingOrFiltered
+                              ? 'Search Products'
+                              : 'Featured Products',
                           iconEmoji: isSearchingOrFiltered ? '🔍' : '👑',
                           actionText: 'See All',
                           onSeeAllTap: () => context.push('/shop'),
@@ -505,30 +614,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         featuredAsync.when(
                           data: (products) {
                             final list = _getFilteredProductList(
-                              products.where((p) => p.isEligible).map(_mapProduct).toList(),
+                              products
+                                  .where((p) => p.isEligible)
+                                  .map(_mapProduct)
+                                  .toList(),
                             );
 
                             if (list.isEmpty) {
                               return const Padding(
                                 padding: EdgeInsets.all(24),
                                 child: Center(
-                                  child: Text('No featured products available.', style: TextStyle(color: Colors.grey)),
+                                  child: Text(
+                                    'No featured products available.',
+                                    style: TextStyle(color: Colors.grey),
+                                  ),
                                 ),
                               );
                             }
 
                             return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
                               child: GridView.builder(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 itemCount: list.length,
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  childAspectRatio: 0.68,
-                                  crossAxisSpacing: 8,
-                                  mainAxisSpacing: 8,
-                                ),
+                                gridDelegate:
+                                    const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      childAspectRatio: 0.68,
+                                      crossAxisSpacing: 8,
+                                      mainAxisSpacing: 8,
+                                    ),
                                 itemBuilder: (context, index) {
                                   return ModernProductCard(
                                     product: list[index],
@@ -544,12 +662,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: 4,
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                childAspectRatio: 0.68,
-                                crossAxisSpacing: 8,
-                                mainAxisSpacing: 8,
-                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    childAspectRatio: 0.68,
+                                    crossAxisSpacing: 8,
+                                    mainAxisSpacing: 8,
+                                  ),
                               itemBuilder: (context, index) {
                                 return Shimmer.fromColors(
                                   baseColor: Colors.grey[300]!,
@@ -567,7 +686,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           error: (err, stack) => const Padding(
                             padding: EdgeInsets.all(24),
                             child: Center(
-                              child: Text('Unable to load featured products.', style: TextStyle(color: Colors.grey)),
+                              child: Text(
+                                'Unable to load featured products.',
+                                style: TextStyle(color: Colors.grey),
+                              ),
                             ),
                           ),
                         ),
@@ -593,18 +715,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (!isSearchingOrFiltered)
                   allProductsAsync.when(
                     data: (products) {
-                      final list = products.where((p) => p.isEligible).map(_mapProduct).toList();
-                      if (list.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+                      final list = products
+                          .where((p) => p.isEligible)
+                          .map(_mapProduct)
+                          .toList();
+                      if (list.isEmpty)
+                        return const SliverToBoxAdapter(
+                          child: SizedBox.shrink(),
+                        );
 
                       return SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         sliver: SliverGrid.builder(
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.68,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                          ),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                childAspectRatio: 0.68,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                              ),
                           itemCount: list.length,
                           itemBuilder: (context, index) {
                             return ModernProductCard(
@@ -622,12 +751,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: 4,
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.68,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                          ),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                childAspectRatio: 0.68,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                              ),
                           itemBuilder: (context, index) {
                             return Shimmer.fromColors(
                               baseColor: Colors.grey[300]!,
@@ -643,12 +773,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
-                    error: (err, stack) => const SliverToBoxAdapter(child: SizedBox.shrink()),
+                    error: (err, stack) =>
+                        const SliverToBoxAdapter(child: SizedBox.shrink()),
                   ),
 
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 110),
-                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 110)),
               ],
             ),
           ),
@@ -717,9 +846,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  List<ModernProductData> _getFilteredProductList(List<ModernProductData> sourceList) {
+  List<ModernProductData> _getFilteredProductList(
+    List<ModernProductData> sourceList,
+  ) {
     return sourceList.where((p) {
-      if (_searchQuery.isNotEmpty && !p.title.toLowerCase().contains(_searchQuery.toLowerCase())) {
+      if (_searchQuery.isNotEmpty &&
+          !p.title.toLowerCase().contains(_searchQuery.toLowerCase())) {
         return false;
       }
       if (_selectedRating != null && p.rating < _selectedRating!) {
@@ -736,19 +868,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       decoration: BoxDecoration(
         color: AppColors.paleOrange,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primaryOrange.withValues(alpha: 0.3)),
+        border: Border.all(
+          color: AppColors.primaryOrange.withValues(alpha: 0.3),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 11, color: AppColors.primaryOrange, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.primaryOrange,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(width: 4),
           GestureDetector(
             onTap: onRemove,
-            child: const Icon(Icons.close_rounded, size: 14, color: AppColors.primaryOrange),
+            child: const Icon(
+              Icons.close_rounded,
+              size: 14,
+              color: AppColors.primaryOrange,
+            ),
           ),
         ],
       ),
@@ -756,8 +898,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-// Collapsing Header Delegate for smooth scrolling interpolation of Search Bar & Cart Button
-class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate {
+// Collapsing Header Delegate for smooth scrolling interpolation of Search Bar & Header
+class _CollapsingSearchCartHeaderDelegate
+    extends SliverPersistentHeaderDelegate {
   final double topPadding;
   final GlobalKey cartIconKey;
   final String userName;
@@ -788,85 +931,50 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
     required this.onCartTap,
   });
 
-  static const double _deliveryStripHeight = 26.0;
-  static const double _headerHeight = 54.0;
-  static const double _searchBarHeight = 44.0;
+  static const double _headerHeight = 52.0;
+  static const double _searchBarHeight = 46.0;
   static const double _bottomPadding = 8.0;
 
   @override
   double get minExtent => topPadding + _searchBarHeight + 12.0;
 
   @override
-  double get maxExtent => topPadding + _deliveryStripHeight + _headerHeight + _searchBarHeight + _bottomPadding + 8.0;
+  double get maxExtent =>
+      topPadding + _headerHeight + _searchBarHeight + _bottomPadding + 10.0;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     final double maxScrollable = maxExtent - minExtent;
-    final double progress = maxScrollable > 0 ? (shrinkOffset / maxScrollable).clamp(0.0, 1.0) : 0.0;
-
-    // Delivery strip collapses & fades out
-    final double currentDeliveryHeight = _deliveryStripHeight * (1.0 - progress);
-    final double deliveryOpacity = (1.0 - progress * 1.5).clamp(0.0, 1.0);
+    final double progress = maxScrollable > 0
+        ? (shrinkOffset / maxScrollable).clamp(0.0, 1.0)
+        : 0.0;
 
     // Profile header collapses & fades out
     final double profileOpacity = (1.0 - progress * 1.8).clamp(0.0, 1.0);
 
     // Interpolate search bar position & width
-    final double searchTop = (topPadding + _deliveryStripHeight + _headerHeight + 4) * (1.0 - progress) + (topPadding + 6) * progress;
+    final double searchTop =
+        (topPadding + _headerHeight + 6) * (1.0 - progress) +
+        (topPadding + 6) * progress;
     final double searchRightMargin = 16.0 * (1.0 - progress) + 68.0 * progress;
 
     // Interpolate Cart Button position & sliding
-    final double cartTop = (topPadding + _deliveryStripHeight + 6) * (1.0 - progress) + (topPadding + 6) * progress;
+    final double cartTop =
+        (topPadding + 12) * (1.0 - progress) + (topPadding + 6) * progress;
     final double cartRight = 64.0 * (1.0 - progress) + 16.0 * progress;
 
     return Container(
       color: AppColors.creamBackground,
       child: Stack(
         children: [
-          // 1. Status Bar Fill (Orange)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: topPadding,
-            child: Container(color: AppColors.primaryOrange),
-          ),
-
-          // 2. Top Delivery Strip ("Delivering across Nepal")
-          if (currentDeliveryHeight > 0)
-            Positioned(
-              top: topPadding,
-              left: 0,
-              right: 0,
-              height: currentDeliveryHeight,
-              child: Opacity(
-                opacity: deliveryOpacity,
-                child: Container(
-                  color: AppColors.primaryOrange,
-                  alignment: Alignment.center,
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.local_shipping_outlined, color: Colors.white, size: 14),
-                      SizedBox(width: 6),
-                      Text(
-                        'Delivering across Nepal',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-          // 3. User Profile Header (Avatar, Name, Location, Notification Bell)
+          // 1. User Profile Header (Avatar with Green Online Dot, Greeting, Notification Bell)
           if (profileOpacity > 0)
             Positioned(
-              top: topPadding + currentDeliveryHeight,
+              top: topPadding + 4,
               left: 16,
               right: 16,
               height: _headerHeight,
@@ -874,35 +982,69 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                 opacity: profileOpacity,
                 child: Row(
                   children: [
-                    // Profile Avatar
+                    // Profile Avatar Stack with Green Online Indicator
                     GestureDetector(
                       onTap: onProfileTap,
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.primaryOrange.withValues(alpha: 0.1),
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: const [
-                            BoxShadow(color: Color(0x18000000), blurRadius: 6, offset: Offset(0, 2)),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: isLoggedIn
-                            ? (userAvatarUrl != null && userAvatarUrl!.isNotEmpty
-                                ? Image.network(
-                                    userAvatarUrl!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) => _buildFallbackAvatar(userName),
-                                  )
-                                : _buildFallbackAvatar(userName))
-                            : _buildGuestAvatar(),
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.primaryOrange.withValues(
+                                alpha: 0.1,
+                              ),
+                              border: Border.all(color: Colors.white, width: 2),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x14000000),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: isLoggedIn
+                                ? (userAvatarUrl != null &&
+                                          userAvatarUrl!.isNotEmpty
+                                      ? Image.network(
+                                          userAvatarUrl!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (
+                                            context,
+                                            error,
+                                            stackTrace,
+                                          ) => _buildFallbackAvatar(userName),
+                                        )
+                                      : _buildFallbackAvatar(userName))
+                                : _buildGuestAvatar(),
+                          ),
+                          if (isLoggedIn)
+                            Positioned(
+                              right: 1,
+                              bottom: 1,
+                              child: Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFF22C55E,
+                                  ), // Green Online Dot
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 10),
 
-                    // User Name & Location Dropdown
+                    // Greeting Column: "Hello," & "Sital Mahato 👋"
                     Expanded(
                       child: GestureDetector(
                         onTap: onProfileTap,
@@ -911,25 +1053,14 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Row(
-                              children: [
-                                Text(
-                                  isLoggedIn ? 'Hello, $userName' : 'Welcome to Gosika',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.heading2.copyWith(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.darkText,
-                                  ),
-                                ),
-                                if (isLoggedIn) ...[
-                                  const SizedBox(width: 4),
-                                  const Text('👋', style: TextStyle(fontSize: 14)),
-                                ],
-                              ],
+                            Text(
+                              'Hello,',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                fontSize: 12,
+                                color: AppColors.secondaryText,
+                                fontWeight: FontWeight.w400,
+                              ),
                             ),
-                            const SizedBox(height: 2),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -938,19 +1069,20 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                                     isLoggedIn ? userName : 'Welcome to Gosika',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyles.bodySmall.copyWith(
-                                      fontSize: 11,
-                                      color: isLoggedIn ? AppColors.secondaryText : AppColors.primaryOrange,
-                                      fontWeight: isLoggedIn ? FontWeight.w500 : FontWeight.w700,
+                                    style: AppTextStyles.heading2.copyWith(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.darkText,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 2),
-                                Icon(
-                                  isLoggedIn ? Icons.keyboard_arrow_down_rounded : Icons.chevron_right_rounded,
-                                  color: isLoggedIn ? AppColors.secondaryText : AppColors.primaryOrange,
-                                  size: 16,
-                                ),
+                                if (isLoggedIn) ...[
+                                  const SizedBox(width: 4),
+                                  const Text(
+                                    '👋',
+                                    style: TextStyle(fontSize: 15),
+                                  ),
+                                ],
                               ],
                             ),
                           ],
@@ -971,10 +1103,18 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                               color: AppColors.white,
                               shape: BoxShape.circle,
                               boxShadow: [
-                                BoxShadow(color: Color(0x12000000), blurRadius: 8, offset: Offset(0, 2)),
+                                BoxShadow(
+                                  color: Color(0x12000000),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
                               ],
                             ),
-                            child: const Icon(Icons.notifications_outlined, color: AppColors.darkText, size: 20),
+                            child: const Icon(
+                              Icons.notifications_outlined,
+                              color: AppColors.darkText,
+                              size: 20,
+                            ),
                           ),
                           if (notificationCount > 0)
                             Positioned(
@@ -983,14 +1123,28 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                               child: Container(
                                 padding: const EdgeInsets.all(4),
                                 decoration: const BoxDecoration(
-                                  color: Colors.redAccent,
+                                  color: AppColors.primaryOrange,
                                   shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Color(0x30FF5A00),
+                                      blurRadius: 4,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
-                                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
                                 child: Text(
                                   '$notificationCount',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1002,7 +1156,7 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
               ),
             ),
 
-          // 4. Smoothly sliding & Contracting Main Search Bar
+          // 3. Smoothly sliding & Contracting Main Search Bar
           Positioned(
             top: searchTop,
             left: 16,
@@ -1011,6 +1165,7 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
             child: HomeSearchBar(
               controller: searchController,
               hintText: 'Would you like to buy something?',
+              height: _searchBarHeight,
               onTap: onSearchTap,
               onChanged: onSearchChanged,
               onFilterTap: onFilterTap,
@@ -1018,7 +1173,7 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
             ),
           ),
 
-          // 5. Smoothly sliding Cart Button
+          // 4. Smoothly sliding Cart Button
           Positioned(
             top: cartTop,
             right: cartRight,
@@ -1029,7 +1184,11 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                 color: AppColors.white,
                 shape: BoxShape.circle,
                 boxShadow: [
-                  BoxShadow(color: Color(0x12000000), blurRadius: 8, offset: Offset(0, 2)),
+                  BoxShadow(
+                    color: Color(0x12000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
                 ],
               ),
               child: Center(
@@ -1069,13 +1228,19 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
       alignment: Alignment.center,
       child: Text(
         initials.toUpperCase(),
-        style: const TextStyle(color: AppColors.primaryOrange, fontWeight: FontWeight.bold, fontSize: 14),
+        style: const TextStyle(
+          color: AppColors.primaryOrange,
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
       ),
     );
   }
 
   @override
-  bool shouldRebuild(covariant _CollapsingSearchCartHeaderDelegate oldDelegate) {
+  bool shouldRebuild(
+    covariant _CollapsingSearchCartHeaderDelegate oldDelegate,
+  ) {
     return topPadding != oldDelegate.topPadding ||
         userName != oldDelegate.userName ||
         isLoggedIn != oldDelegate.isLoggedIn ||

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as p;
+import '../core/theme/app_colors.dart';
 import '../models/product.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
@@ -50,16 +51,16 @@ class _AddToCartButtonState extends ConsumerState<AddToCartButton> {
             height: 36,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: inCart ? Colors.green : const Color(0xFFF97316),
+                backgroundColor: inCart ? const Color(0xFF22C55E) : AppColors.primaryOrange,
                 padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: const CircleBorder(),
                 elevation: 0,
               ),
               onPressed: () => _handleAddToCart(context),
               child: Icon(
                 inCart ? Icons.check : Icons.add,
                 color: Colors.white,
-                size: 18,
+                size: 20,
               ),
             ),
           );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 
 class TrustBanner extends StatelessWidget {
@@ -8,32 +9,20 @@ class TrustBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0C000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
       child: Column(
         children: [
           Row(
             children: [
               Expanded(
-                child: _buildTrustItem(
+                child: _buildTrustCard(
                   icon: Icons.local_shipping_outlined,
                   title: 'Delivery',
                   subtitle: 'Across Nepal',
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
-                child: _buildTrustItem(
+                child: _buildTrustCard(
                   icon: Icons.shield_outlined,
                   title: 'Secure Payment',
                   subtitle: '100% Safe',
@@ -41,19 +30,19 @@ class TrustBanner extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
-                child: _buildTrustItem(
+                child: _buildTrustCard(
                   icon: Icons.headset_mic_outlined,
                   title: '24/7 Support',
                   subtitle: 'Always Here',
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
-                child: _buildTrustItem(
+                child: _buildTrustCard(
                   icon: Icons.autorenew_rounded,
                   title: 'Easy Returns',
                   subtitle: 'Hassle Free',
@@ -66,51 +55,62 @@ class TrustBanner extends StatelessWidget {
     );
   }
 
-  Widget _buildTrustItem({
+  Widget _buildTrustCard({
     required IconData icon,
     required String title,
     required String subtitle,
   }) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.paleOrange,
-            shape: BoxShape.circle,
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+      decoration: BoxDecoration(
+        color: AppColors.paleOrange,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.lightPeach, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.white.withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppColors.primaryOrange, size: 20),
           ),
-          child: Icon(
-            icon,
-            color: AppColors.primaryOrange,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11.5,
-                  color: AppColors.darkText,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: AppColors.darkText,
+                    height: 1.2,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 1),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: AppColors.secondaryText,
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.secondaryText,
+                    height: 1.1,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

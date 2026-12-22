@@ -7,9 +7,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/constants.dart';
-import '../../core/payment_utils.dart';
 import '../../core/theme/app_colors.dart';
-import '../../shared/widgets/scrollable_filter_tabs.dart';
 import '../../models/order.dart';
 import '../../providers/order_provider.dart';
 
@@ -21,102 +19,229 @@ class OrderListScreen extends ConsumerStatefulWidget {
 }
 
 class _OrderListScreenState extends ConsumerState<OrderListScreen> {
-  int _selectedTabIndex = 0;
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   Timer? _debounceTimer;
   String _searchQuery = '';
+  String? _selectedStatus;
   DateTimeRange? _selectedDateRange;
-  String? _dateFrom;
-  String? _dateTo;
 
-  final List<String?> _statuses = [
+  static const List<String> _quickStatusLabels = [
+    'All',
+    'Processing',
+    'Shipped',
+    'Delivered',
+    'Cancelled',
+  ];
+  static const List<String?> _quickStatuses = [
     null,
-    'pending',
-    'confirmed',
     'processing',
     'out_for_delivery',
     'delivered',
-    'completed',
     'cancelled',
   ];
-  final List<String> _tabLabels = [
-    'All',
-    'Pending',
-    'Confirmed',
-    'Processing',
-    'Out for Delivery',
-    'Delivered',
-    'Completed',
-    'Cancelled',
+  static const List<({String label, String? value})> _statusOptions = [
+    (label: 'All statuses', value: null),
+    (label: 'Pending', value: 'pending'),
+    (label: 'Confirmed', value: 'confirmed'),
+    (label: 'Processing', value: 'processing'),
+    (label: 'Shipped / in transit', value: 'out_for_delivery'),
+    (label: 'Delivered', value: 'delivered'),
+    (label: 'Completed', value: 'completed'),
+    (label: 'Cancelled', value: 'cancelled'),
   ];
 
   @override
   void dispose() {
     _debounceTimer?.cancel();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
   void _onSearchChanged(String value) {
-    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-      if (mounted) {
-        setState(() {
-          _searchQuery = value.trim();
-        });
-      }
-    });
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(
+      const Duration(milliseconds: 500),
+      () => _applySearch(value),
+    );
+  }
+
+  void _submitSearch(String value) {
+    _debounceTimer?.cancel();
+    _applySearch(value);
+  }
+
+  void _applySearch(String value) {
+    if (!mounted) return;
+    setState(() => _searchQuery = value.trim());
   }
 
   void _clearSearch() {
     _searchController.clear();
-    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    setState(() {
-      _searchQuery = '';
-    });
+    _debounceTimer?.cancel();
+    _applySearch('');
   }
 
-  Future<void> _selectDateRange() async {
-    final DateTimeRange? picked = await showDateRangePicker(
+  void _showFilterSheet() {
+    var pendingStatus = _selectedStatus;
+    var pendingDateRange = _selectedDateRange;
+
+    showModalBottomSheet<void>(
       context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
-      initialDateRange: _selectedDateRange,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primaryOrange,
-              onPrimary: Colors.white,
-              onSurface: kNavy,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              20 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Filter orders',
+                        style: TextStyle(
+                          color: AppColors.darkText,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: 'Close filters',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Order status',
+                  style: TextStyle(
+                    color: AppColors.darkText,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: pendingStatus ?? '',
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: AppColors.creamBackground,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: _statusOptions
+                      .map(
+                        (option) => DropdownMenuItem<String>(
+                          value: option.value ?? '',
+                          child: Text(option.label),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) => setSheetState(
+                    () => pendingStatus = value == null || value.isEmpty
+                        ? null
+                        : value,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Order date',
+                  style: TextStyle(
+                    color: AppColors.darkText,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await showDateRangePicker(
+                      context: context,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime.now().add(const Duration(days: 1)),
+                      initialDateRange: pendingDateRange,
+                      builder: (context, child) => Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: AppColors.primaryOrange,
+                            onPrimary: Colors.white,
+                            onSurface: AppColors.darkText,
+                          ),
+                        ),
+                        child: child!,
+                      ),
+                    );
+                    if (picked != null) {
+                      setSheetState(() => pendingDateRange = picked);
+                    }
+                  },
+                  icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                  label: Text(
+                    pendingDateRange == null
+                        ? 'Choose date range'
+                        : _formatDateRange(pendingDateRange!),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => setSheetState(() {
+                        pendingStatus = null;
+                        pendingDateRange = null;
+                      }),
+                      child: const Text('Clear filters'),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: () {
+                        setState(() {
+                          _selectedStatus = pendingStatus;
+                          _selectedDateRange = pendingDateRange;
+                        });
+                        Navigator.pop(sheetContext);
+                      },
+                      child: const Text('Apply filters'),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          child: child!,
-        );
-      },
+        ),
+      ),
     );
-
-    if (picked != null) {
-      setState(() {
-        _selectedDateRange = picked;
-        _dateFrom = DateFormat('yyyy-MM-dd').format(picked.start);
-        _dateTo = DateFormat('yyyy-MM-dd').format(picked.end);
-      });
-    }
-  }
-
-  void _clearDateRange() {
-    setState(() {
-      _selectedDateRange = null;
-      _dateFrom = null;
-      _dateTo = null;
-    });
   }
 
   String get _formattedDateRangeText {
     if (_selectedDateRange == null) return 'Date Range';
-    final start = _selectedDateRange!.start;
-    final end = _selectedDateRange!.end;
+    return _formatDateRange(_selectedDateRange!);
+  }
+
+  String _formatDateRange(DateTimeRange range) {
+    final start = range.start;
+    final end = range.end;
     if (start.year == end.year) {
       return '${DateFormat('MMM dd').format(start)} – ${DateFormat('MMM dd').format(end)}';
     } else {
@@ -127,166 +252,216 @@ class _OrderListScreenState extends ConsumerState<OrderListScreen> {
   @override
   Widget build(BuildContext context) {
     final filter = OrderFilter(
-      status: _statuses[_selectedTabIndex],
+      status: _selectedStatus,
       search: _searchQuery.isNotEmpty ? _searchQuery : null,
-      dateFrom: _dateFrom,
-      dateTo: _dateTo,
+      dateFrom: _selectedDateRange == null
+          ? null
+          : DateFormat('yyyy-MM-dd').format(_selectedDateRange!.start),
+      dateTo: _selectedDateRange == null
+          ? null
+          : DateFormat('yyyy-MM-dd').format(_selectedDateRange!.end),
     );
 
     return Scaffold(
       backgroundColor: AppColors.creamBackground,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0.5,
+        backgroundColor: AppColors.creamBackground,
+        elevation: 0,
+        centerTitle: true,
+        leadingWidth: 58,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: IconButton(
+            tooltip: 'Back',
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/account');
+              }
+            },
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.white,
+              shape: const CircleBorder(),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            icon: const Icon(Icons.arrow_back_rounded, size: 20),
+          ),
+        ),
         title: const Text(
           'My Orders',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
             color: AppColors.darkText,
             fontSize: 18,
+            fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton(
+              tooltip: 'Search orders',
+              onPressed: () => _searchFocusNode.requestFocus(),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.white,
+                shape: const CircleBorder(),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              icon: const Icon(Icons.search_rounded, size: 20),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
-          // 1. Filter Chips Row
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-            child: ScrollableFilterTabs(
-              labels: _tabLabels,
-              selectedIndex: _selectedTabIndex,
-              onTabSelected: (index) {
-                setState(() {
-                  _selectedTabIndex = index;
-                });
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            child: Container(
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.7),
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x08000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                onChanged: (value) {
+                  setState(() {});
+                  _onSearchChanged(value);
+                },
+                onSubmitted: _submitSearch,
+                textInputAction: TextInputAction.search,
+                textAlignVertical: TextAlignVertical.center,
+                style: const TextStyle(fontSize: 14, color: AppColors.darkText),
+                decoration: InputDecoration(
+                  hintText: 'Search by order ID or item...',
+                  hintStyle: const TextStyle(
+                    color: AppColors.secondaryText,
+                    fontSize: 13,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: AppColors.secondaryText,
+                    size: 20,
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_searchController.text.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Clear search',
+                          onPressed: _clearSearch,
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
+                          ),
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                      IconButton(
+                        tooltip: 'Filter orders',
+                        onPressed: _showFilterSheet,
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        icon: const Icon(
+                          Icons.tune_rounded,
+                          color: AppColors.primaryOrange,
+                          size: 19,
+                        ),
+                      ),
+                    ],
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 46,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+              itemCount: _quickStatusLabels.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final status = _quickStatuses[index];
+                final isSelected = _selectedStatus == status;
+                return ChoiceChip(
+                  label: Text(_quickStatusLabels[index]),
+                  selected: isSelected,
+                  onSelected: (_) => setState(() => _selectedStatus = status),
+                  selectedColor: AppColors.primaryOrange,
+                  backgroundColor: AppColors.white,
+                  side: BorderSide(
+                    color: isSelected
+                        ? AppColors.primaryOrange
+                        : AppColors.border,
+                  ),
+                  labelStyle: TextStyle(
+                    color: isSelected ? Colors.white : AppColors.darkText,
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                  showCheckmark: false,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                );
               },
             ),
           ),
-
-          // 2. Search Box & Date Range Filter Row
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Search TextField
-                Container(
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
+          if (_selectedDateRange != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                child: InputChip(
+                  avatar: const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 15,
+                    color: AppColors.primaryOrange,
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: _onSearchChanged,
-                    style: const TextStyle(fontSize: 13, color: kNavy),
-                    decoration: InputDecoration(
-                      hintText: 'Search by order number or product name',
-                      hintStyle: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[500],
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        size: 20,
-                        color: kMuted,
-                      ),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(
-                                Icons.clear,
-                                size: 18,
-                                color: kMuted,
-                              ),
-                              onPressed: _clearSearch,
-                              splashRadius: 18,
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      isDense: true,
-                    ),
+                  label: Text(_formattedDateRangeText),
+                  onDeleted: () => setState(() => _selectedDateRange = null),
+                  deleteIconColor: AppColors.primaryOrange,
+                  backgroundColor: AppColors.paleOrange,
+                  side: BorderSide.none,
+                  labelStyle: const TextStyle(
+                    color: AppColors.darkText,
+                    fontSize: 11,
                   ),
+                  visualDensity: VisualDensity.compact,
                 ),
-                const SizedBox(height: 8),
-
-                // Date Range Button Row
-                Row(
-                  children: [
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: _selectDateRange,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _selectedDateRange != null
-                                ? AppColors.primaryOrange.withValues(alpha: 0.1)
-                                : Colors.grey[100],
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: _selectedDateRange != null
-                                  ? AppColors.primaryOrange
-                                  : Colors.grey.shade300,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 14,
-                                color: _selectedDateRange != null
-                                    ? AppColors.primaryOrange
-                                    : kNavy,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _formattedDateRangeText,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: _selectedDateRange != null
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: _selectedDateRange != null
-                                      ? AppColors.primaryOrange
-                                      : kNavy,
-                                ),
-                              ),
-                              if (_selectedDateRange != null) ...[
-                                const SizedBox(width: 6),
-                                GestureDetector(
-                                  onTap: _clearDateRange,
-                                  child: const Icon(
-                                    Icons.cancel,
-                                    size: 16,
-                                    color: AppColors.primaryOrange,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
-          ),
-          const Divider(height: 1),
-
-          // 3. Order List Content
           Expanded(child: _OrderListContent(filter: filter)),
         ],
       ),
@@ -331,6 +506,50 @@ class _OrderListContentState extends ConsumerState<_OrderListContent> {
     if (state.isLoading && state.orders.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primaryOrange),
+      );
+    }
+
+    if (state.error != null && state.orders.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                size: 52,
+                color: AppColors.secondaryText,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Could not load your orders',
+                style: TextStyle(
+                  color: AppColors.darkText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                state.error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.secondaryText,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => ref
+                    .read(orderListProvider(widget.filter).notifier)
+                    .fetchOrders(),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try again'),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -414,241 +633,231 @@ class _OrderCard extends StatelessWidget {
       (sum, item) => sum + item.quantity,
     );
     final firstItem = order.items.isNotEmpty ? order.items.first : null;
+    final itemTotal = firstItem == null
+        ? 0.0
+        : firstItem.lineTotal > 0
+        ? firstItem.lineTotal
+        : firstItem.unitPrice * firstItem.quantity;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => context.push('/orders/${order.id}'),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.lightPeach),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 12,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Order #${order.orderNumber}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.darkText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  _formatStatus(order.status),
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header: Order Number + Status Badge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Order #${order.orderNumber}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: kNavy,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      order.status.replaceAll('_', ' ').toUpperCase(),
-                      style: TextStyle(
-                        color: statusColor,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-
-              // Placed Date
-              Text(
-                _formatDate(order.placedAt),
-                style: TextStyle(color: Colors.grey[600], fontSize: 11),
-              ),
-
-              // Payment Method Icon & Payment Status Row
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  paymentMethodIcon(order.paymentMethod),
-                  if (order.paymentMethod.toLowerCase() != 'cod') ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      getPaymentMethodLabel(order.paymentMethod),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[700],
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: getPaymentStatusColor(order.paymentStatus)
-                          .withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      order.paymentStatus.replaceAll('_', ' ').toUpperCase(),
-                      style: TextStyle(
-                        color: getPaymentStatusColor(order.paymentStatus),
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              // First Item Preview
-              if (firstItem != null) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        color: Colors.grey[100],
-                        child: firstItem.image != null
-                            ? CachedNetworkImage(
-                                imageUrl: firstItem.image!,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Icon(
-                                  Icons.shopping_bag_outlined,
-                                  color: Colors.grey[400],
-                                  size: 22,
-                                ),
-                              )
-                            : Icon(
-                                Icons.shopping_bag_outlined,
-                                color: Colors.grey[400],
-                                size: 22,
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            firstItem.productName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                              color: kNavy,
+          const SizedBox(height: 4),
+          Text(
+            _formatDate(order.placedAt),
+            style: const TextStyle(
+              color: AppColors.secondaryText,
+              fontSize: 12,
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: AppColors.lightPeach),
+          ),
+          if (firstItem != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: 68,
+                    height: 68,
+                    color: AppColors.creamBackground,
+                    child: firstItem.image == null || firstItem.image!.isEmpty
+                        ? const Icon(
+                            Icons.shopping_bag_outlined,
+                            color: AppColors.secondaryText,
+                            size: 26,
+                          )
+                        : CachedNetworkImage(
+                            imageUrl: firstItem.image!,
+                            fit: BoxFit.cover,
+                            errorWidget: (context, url, error) => const Icon(
+                              Icons.shopping_bag_outlined,
+                              color: AppColors.secondaryText,
+                              size: 26,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Qty: ${firstItem.quantity}${firstItem.variantName != null ? ' • ${firstItem.variantName}' : ''}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                          if (order.items.length > 1) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              '+ ${order.items.length - 1} more item${order.items.length - 1 > 1 ? 's' : ''}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.primaryOrange,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ],
-
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: Divider(height: 1),
-              ),
-
-              // Footer: Grand Total + Track Order Button
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Total ($totalItems item${totalItems > 1 ? 's' : ''})',
-                        style: TextStyle(fontSize: 10, color: Colors.grey[500]),
-                      ),
-                      Text(
-                        formatNPR(order.grandTotal),
+                        firstItem.productName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
+                          color: AppColors.darkText,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Qty: ${firstItem.quantity}${firstItem.variantName == null || firstItem.variantName!.isEmpty ? '' : ' - ${firstItem.variantName}'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        formatNPR(itemTotal),
+                        style: const TextStyle(
+                          color: AppColors.darkText,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primaryOrange,
-                          fontSize: 15,
                         ),
                       ),
                     ],
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => context.push('/orders/${order.id}'),
-                    icon: const Icon(
-                      Icons.near_me_outlined,
-                      size: 14,
-                      color: AppColors.primaryOrange,
-                    ),
-                    label: const Text(
-                      'Track Order',
-                      style: TextStyle(
-                        color: AppColors.primaryOrange,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                        color: AppColors.primaryOrange,
-                        width: 1.2,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ],
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Order items are unavailable.',
+                style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+              ),
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: AppColors.lightPeach),
+          ),
+          Text.rich(
+            TextSpan(
+              style: const TextStyle(
+                color: AppColors.secondaryText,
+                fontSize: 12,
+              ),
+              children: [
+                TextSpan(
+                  text:
+                      '$totalItems item${totalItems == 1 ? '' : 's'}  -  Total: ',
+                ),
+                TextSpan(
+                  text: formatNPR(order.grandTotal),
+                  style: const TextStyle(
+                    color: AppColors.darkText,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => context.push('/orders/${order.id}'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.darkText,
+                    side: const BorderSide(color: AppColors.border),
+                    minimumSize: const Size.fromHeight(42),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
                     ),
                   ),
-                ],
+                  child: const Text('View Details'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => context.push('/orders/${order.id}/tracking'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryOrange,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    minimumSize: const Size.fromHeight(42),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
+                  child: const Text('Track Order'),
+                ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
+  }
+
+  String _formatStatus(String status) {
+    switch (status.toLowerCase()) {
+      case 'out_for_delivery':
+        return 'In Transit';
+      case 'ready_for_pickup':
+        return 'Ready for Pickup';
+      default:
+        return status
+            .split('_')
+            .map(
+              (word) => word.isEmpty
+                  ? word
+                  : '${word[0].toUpperCase()}${word.substring(1)}',
+            )
+            .join(' ');
+    }
   }
 
   Color _getStatusColor(String status) {

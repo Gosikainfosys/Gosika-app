@@ -1,15 +1,17 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/return_model.dart';
+import '../../providers/order_provider.dart';
 import '../../providers/return_provider.dart';
-import '../../shared/widgets/scrollable_filter_tabs.dart';
+import 'eligible_return_orders_section.dart';
 
 class ReturnsScreen extends ConsumerStatefulWidget {
   const ReturnsScreen({super.key});
@@ -19,34 +21,42 @@ class ReturnsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
-  int _selectedTabIndex = 0;
-  String? _selectedRequestType;
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounceTimer;
   String _searchQuery = '';
-  DateTimeRange? _selectedDateRange;
-  String? _dateFrom;
-  String? _dateTo;
+  String? _statusFilter;
+  String? _requestTypeFilter;
 
-  final List<Map<String, String?>> _statusTabs = const [
-    {'label': 'All', 'value': null},
-    {'label': 'Requested', 'value': 'requested'},
-    {'label': 'Under Review', 'value': 'under_review'},
-    {'label': 'Approved', 'value': 'approved'},
-    {'label': 'Pickup Arranged', 'value': 'pickup_arranged'},
-    {'label': 'Collected', 'value': 'collected'},
-    {'label': 'Inspected', 'value': 'inspected'},
-    {'label': 'Refund Pending', 'value': 'refund_pending'},
-    {'label': 'Refunded', 'value': 'refunded'},
-    {'label': 'Completed', 'value': 'completed'},
-    {'label': 'Rejected', 'value': 'rejected'},
-    {'label': 'Cancelled', 'value': 'cancelled'},
+  static const _quickStatuses = [
+    ('All', null),
+    ('Requested', 'requested'),
+    ('Under Review', 'under_review'),
+    ('Approved', 'approved'),
+    ('Refunded', 'refunded'),
+    ('Completed', 'completed'),
+    ('Rejected', 'rejected'),
   ];
 
-  final List<Map<String, String>> _requestTypes = const [
-    {'label': 'Return & Refund', 'value': 'return_refund'},
-    {'label': 'Exchange', 'value': 'exchange'},
-    {'label': 'Replacement', 'value': 'replacement'},
+  static const _statuses = [
+    ('Requested', 'requested'),
+    ('Under Review', 'under_review'),
+    ('Approved', 'approved'),
+    ('Rejected', 'rejected'),
+    ('Pickup Arranged', 'pickup_arranged'),
+    ('Collected', 'collected'),
+    ('Inspected', 'inspected'),
+    ('Exchange Dispatched', 'exchange_dispatched'),
+    ('Replacement Dispatched', 'replacement_dispatched'),
+    ('Refund Pending', 'refund_pending'),
+    ('Refunded', 'refunded'),
+    ('Completed', 'completed'),
+    ('Cancelled', 'cancelled'),
+  ];
+
+  static const _requestTypes = [
+    ('Return & Refund', 'return_refund'),
+    ('Exchange', 'exchange'),
+    ('Replacement', 'replacement'),
   ];
 
   @override
@@ -56,497 +66,393 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
     super.dispose();
   }
 
+  ReturnFilter get _filter => ReturnFilter(
+    status: _statusFilter,
+    requestType: _requestTypeFilter,
+    search: _searchQuery.isEmpty ? null : _searchQuery,
+  );
+
   void _onSearchChanged(String value) {
-    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-      if (mounted) {
-        setState(() {
-          _searchQuery = value.trim();
-        });
-      }
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _searchQuery = value.trim());
     });
   }
 
   void _clearSearch() {
-    _searchController.clear();
-    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    setState(() {
-      _searchQuery = '';
-    });
-  }
-
-  void _toggleRequestType(String val) {
-    setState(() {
-      if (_selectedRequestType == val) {
-        _selectedRequestType = null;
-      } else {
-        _selectedRequestType = val;
-      }
-    });
-  }
-
-  Future<void> _selectDateRange() async {
-    final DateTimeRange? picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
-      initialDateRange: _selectedDateRange,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primaryOrange,
-              onPrimary: Colors.white,
-              onSurface: kNavy,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null) {
-      setState(() {
-        _selectedDateRange = picked;
-        _dateFrom = DateFormat('yyyy-MM-dd').format(picked.start);
-        _dateTo = DateFormat('yyyy-MM-dd').format(picked.end);
-      });
-    }
-  }
-
-  void _clearDateRange() {
-    setState(() {
-      _selectedDateRange = null;
-      _dateFrom = null;
-      _dateTo = null;
-    });
-  }
-
-  void _clearAllFilters() {
-    _searchController.clear();
     _debounceTimer?.cancel();
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
+
+  void _clearFilters() {
+    _debounceTimer?.cancel();
+    _searchController.clear();
     setState(() {
-      _selectedTabIndex = 0;
-      _selectedRequestType = null;
       _searchQuery = '';
-      _selectedDateRange = null;
-      _dateFrom = null;
-      _dateTo = null;
+      _statusFilter = null;
+      _requestTypeFilter = null;
     });
   }
 
-  String get _formattedDateRangeText {
-    if (_selectedDateRange == null) return 'Date Range';
-    final start = _selectedDateRange!.start;
-    final end = _selectedDateRange!.end;
-    if (start.year == end.year) {
-      return '${DateFormat('MMM dd').format(start)} – ${DateFormat('MMM dd').format(end)}';
-    } else {
-      return '${DateFormat('MMM dd, yyyy').format(start)} – ${DateFormat('MMM dd, yyyy').format(end)}';
-    }
-  }
+  Future<void> _showFilters() async {
+    var status = _statusFilter;
+    var requestType = _requestTypeFilter;
 
-  int get _activeFilterCount {
-    int count = 0;
-    if (_selectedTabIndex != 0) count++;
-    if (_selectedRequestType != null && _selectedRequestType!.isNotEmpty)
-      count++;
-    if (_searchQuery.isNotEmpty) count++;
-    if (_selectedDateRange != null) count++;
-    return count;
-  }
-
-  void _showFilterBottomSheet() {
-    showModalBottomSheet(
+    await showModalBottomSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        final activeStatusLabel = _statusTabs[_selectedTabIndex]['label'];
-        final activeTypeLabel = _requestTypes.firstWhere(
-          (e) => e['value'] == _selectedRequestType,
-          orElse: () => {'label': '', 'value': ''},
-        )['label'];
-
-        return Container(
-          padding: const EdgeInsets.all(20),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => Container(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            18,
+            20,
+            MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Active Filters (${_activeFilterCount})',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: kNavy,
+                  const Expanded(
+                    child: Text(
+                      'Filter returns',
+                      style: TextStyle(
+                        color: kNavy,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _clearAllFilters();
-                    },
-                    child: const Text(
-                      'Clear All',
-                      style: TextStyle(
-                        color: Colors.red,
-                        fontWeight: FontWeight.bold,
+                  IconButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _FilterDropdown(
+                label: 'Status',
+                value: status ?? '',
+                options: [
+                  const ('All statuses', ''),
+                  ..._statuses.map((item) => (item.$1, item.$2)),
+                ],
+                onChanged: (value) =>
+                    setSheetState(() => status = value.isEmpty ? null : value),
+              ),
+              const SizedBox(height: 14),
+              _FilterDropdown(
+                label: 'Request type',
+                value: requestType ?? '',
+                options: [
+                  const ('All types', ''),
+                  ..._requestTypes.map((item) => (item.$1, item.$2)),
+                ],
+                onChanged: (value) => setSheetState(
+                  () => requestType = value.isEmpty ? null : value,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => setSheetState(() {
+                        status = null;
+                        requestType = null;
+                      }),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: kNavy,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        side: BorderSide(color: Colors.grey.shade300),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _statusFilter = status;
+                          _requestTypeFilter = requestType;
+                        });
+                        Navigator.pop(sheetContext);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryOrange,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Apply filters',
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
                 ],
               ),
-              const Divider(),
-              if (_selectedTabIndex != 0)
-                ListTile(
-                  dense: true,
-                  title: Text(
-                    'Status: $activeStatusLabel',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: () {
-                      setState(() => _selectedTabIndex = 0);
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                ),
-              if (_selectedRequestType != null)
-                ListTile(
-                  dense: true,
-                  title: Text(
-                    'Type: $activeTypeLabel',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: () {
-                      setState(() => _selectedRequestType = null);
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                ),
-              if (_searchQuery.isNotEmpty)
-                ListTile(
-                  dense: true,
-                  title: Text(
-                    'Search: "$_searchQuery"',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: () {
-                      _clearSearch();
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                ),
-              if (_selectedDateRange != null)
-                ListTile(
-                  dense: true,
-                  title: Text(
-                    'Date: $_formattedDateRangeText',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: () {
-                      _clearDateRange();
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                ),
-              const SizedBox(height: 12),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final filter = ReturnFilter(
-      status: _statusTabs[_selectedTabIndex]['value'],
-      requestType: _selectedRequestType,
-      search: _searchQuery.isNotEmpty ? _searchQuery : null,
-      dateFrom: _dateFrom,
-      dateTo: _dateTo,
-    );
+    final filter = _filter;
+    final activeFilterCount =
+        (_statusFilter == null ? 0 : 1) + (_requestTypeFilter == null ? 0 : 1);
 
     return Scaffold(
       backgroundColor: AppColors.creamBackground,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0.5,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
         title: const Text(
-          'My Returns & Exchanges',
+          'My Returns',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.darkText,
-            fontSize: 18,
+            color: kNavy,
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
-      body: Column(
-        children: [
-          // 1. Status Filter Tabs (Horizontal Scrollable with Arrows & Scrollbar)
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-            child: ScrollableFilterTabs(
-              labels: _statusTabs.map((e) => e['label']!).toList(),
-              selectedIndex: _selectedTabIndex,
-              onTabSelected: (index) {
-                setState(() {
-                  _selectedTabIndex = index;
-                });
-              },
-            ),
-          ),
-
-          // 2. Request Type Filter Chips (Horizontal Scrollable)
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: SizedBox(
-              height: 38,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _requestTypes.length,
-                itemBuilder: (context, index) {
-                  final t = _requestTypes[index];
-                  final isSelected = _selectedRequestType == t['value'];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(
-                        t['label']!,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : kNavy,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.w500,
-                          fontSize: 11,
-                        ),
-                      ),
-                      selected: isSelected,
-                      onSelected: (_) => _toggleRequestType(t['value']!),
-                      selectedColor: AppColors.primaryOrange,
-                      backgroundColor: Colors.grey[100],
-                      side: BorderSide(
-                        color: isSelected
-                            ? AppColors.primaryOrange
-                            : Colors.grey.shade300,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      showCheckmark: false,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 2,
-                      ),
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // 3. Search Box & Date Range Filter & Active Filters Indicator
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Search TextField
-                Container(
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: _onSearchChanged,
-                    style: const TextStyle(fontSize: 13, color: kNavy),
-                    decoration: InputDecoration(
-                      hintText: 'Search by return number, order number or product name',
-                      hintStyle: TextStyle(
-                        fontSize: 11.5,
-                        color: Colors.grey[500],
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        size: 20,
-                        color: kMuted,
-                      ),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(
-                                Icons.clear,
-                                size: 18,
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF6F7F9),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE9EBEF)),
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: _onSearchChanged,
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              hintText: 'Search returns, orders or products',
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade500,
+                                fontSize: 13,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.search_rounded,
                                 color: kMuted,
                               ),
-                              onPressed: _clearSearch,
-                              splashRadius: 18,
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                // Date Range Button & Active Filters Indicator Row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Date Range Picker Button
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: _selectDateRange,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _selectedDateRange != null
-                                ? AppColors.primaryOrange.withValues(alpha: 0.1)
-                                : Colors.grey[100],
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: _selectedDateRange != null
-                                  ? AppColors.primaryOrange
-                                  : Colors.grey.shade300,
+                              suffixIcon: _searchController.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      onPressed: _clearSearch,
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 13,
+                              ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        height: 48,
+                        width: 48,
+                        child: OutlinedButton(
+                          onPressed: _showFilters,
+                          style: OutlinedButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            foregroundColor: kNavy,
+                            side: BorderSide(color: Colors.grey.shade300),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Stack(
+                            clipBehavior: Clip.none,
                             children: [
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 14,
-                                color: _selectedDateRange != null
-                                    ? AppColors.primaryOrange
-                                    : kNavy,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _formattedDateRangeText,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: _selectedDateRange != null
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: _selectedDateRange != null
-                                      ? AppColors.primaryOrange
-                                      : kNavy,
-                                ),
-                              ),
-                              if (_selectedDateRange != null) ...[
-                                const SizedBox(width: 6),
-                                GestureDetector(
-                                  onTap: _clearDateRange,
-                                  child: const Icon(
-                                    Icons.cancel,
-                                    size: 16,
-                                    color: AppColors.primaryOrange,
+                              const Icon(Icons.tune_rounded),
+                              if (activeFilterCount > 0)
+                                Positioned(
+                                  right: -7,
+                                  top: -7,
+                                  child: Container(
+                                    width: 17,
+                                    height: 17,
+                                    alignment: Alignment.center,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primaryOrange,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      '$activeFilterCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ],
                             ],
                           ),
                         ),
                       ),
-                    ),
-
-                    // Active Filters Indicator Button
-                    if (_activeFilterCount > 0)
-                      OutlinedButton.icon(
-                        onPressed: _showFilterBottomSheet,
-                        icon: const Icon(
-                          Icons.filter_list,
-                          size: 16,
-                          color: AppColors.primaryOrange,
-                        ),
-                        label: Text(
-                          'Filters (${_activeFilterCount})',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryOrange,
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 38,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _quickStatuses.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final item = _quickStatuses[index];
+                        final selected = _statusFilter == item.$2;
+                        return ChoiceChip(
+                          label: Text(item.$1),
+                          selected: selected,
+                          onSelected: (_) =>
+                              setState(() => _statusFilter = item.$2),
+                          showCheckmark: false,
+                          selectedColor: AppColors.primaryOrange,
+                          backgroundColor: Colors.white,
+                          side: BorderSide(
+                            color: selected
+                                ? AppColors.primaryOrange
+                                : Colors.grey.shade300,
                           ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(
-                            color: AppColors.primaryOrange,
+                          labelStyle: TextStyle(
+                            color: selected ? Colors.white : kNavy,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1),
-
-          // 4. Returns List Content
-          Expanded(
-            child: _ReturnsListContent(
-              filter: filter,
-              onClearFilters: _clearAllFilters,
-              statusLabel: _statusTabs[_selectedTabIndex]['label']!,
-              searchQuery: _searchQuery,
+            const Divider(height: 1),
+            Expanded(
+              child: _ReturnsListContent(
+                filter: filter,
+                hasFilters: filter.hasActiveFilters,
+                onClearFilters: _clearFilters,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _FilterDropdown extends StatelessWidget {
+  final String label;
+  final String value;
+  final List<(String, String)> options;
+  final ValueChanged<String> onChanged;
+
+  const _FilterDropdown({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: kNavy,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 7),
+        DropdownButtonFormField<String>(
+          initialValue: value,
+          isExpanded: true,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: const Color(0xFFF7F8FA),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+          ),
+          items: options
+              .map(
+                (item) => DropdownMenuItem(
+                  value: item.$2,
+                  child: Text(item.$1, overflow: TextOverflow.ellipsis),
+                ),
+              )
+              .toList(),
+          onChanged: (value) {
+            if (value != null) onChanged(value);
+          },
+        ),
+      ],
     );
   }
 }
 
 class _ReturnsListContent extends ConsumerStatefulWidget {
   final ReturnFilter filter;
+  final bool hasFilters;
   final VoidCallback onClearFilters;
-  final String statusLabel;
-  final String searchQuery;
 
   const _ReturnsListContent({
     required this.filter,
+    required this.hasFilters,
     required this.onClearFilters,
-    required this.statusLabel,
-    required this.searchQuery,
   });
 
   @override
@@ -565,269 +471,200 @@ class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
     super.dispose();
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.hasClients &&
+        _scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 180) {
       ref.read(returnListProvider(widget.filter).notifier).fetchNextPage();
     }
-  }
-
-  String _getEmptySubtitle() {
-    if (widget.searchQuery.isNotEmpty) {
-      return "No returns found for '${widget.searchQuery}'.";
-    }
-    if (widget.filter.status != null && widget.filter.status!.isNotEmpty) {
-      return "No returns with status '${widget.statusLabel}'.";
-    }
-    if (widget.filter.hasActiveFilters) {
-      return "No returns matching the selected filters.";
-    }
-    return "Items you request to return will appear here.";
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(returnListProvider(widget.filter));
 
-    if (state.isLoading && state.returns.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryOrange),
-      );
-    }
-
-    if (state.returns.isEmpty) {
-      return RefreshIndicator(
-        color: AppColors.primaryOrange,
-        onRefresh: () =>
-            ref.read(returnListProvider(widget.filter).notifier).fetchReturns(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            const SizedBox(height: 80),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.assignment_return_outlined,
-                      size: 70,
-                      color: Colors.grey[300],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      widget.filter.hasActiveFilters
-                          ? 'No returns found'
-                          : 'No returns yet',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: kNavy,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _getEmptySubtitle(),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                    ),
-                    if (widget.filter.hasActiveFilters) ...[
-                      const SizedBox(height: 20),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryOrange,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 10,
-                          ),
-                        ),
-                        onPressed: widget.onClearFilters,
-                        icon: const Icon(
-                          Icons.filter_alt_off_outlined,
-                          size: 18,
-                        ),
-                        label: const Text(
-                          'Clear Filters',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     return RefreshIndicator(
       color: AppColors.primaryOrange,
-      onRefresh: () =>
+      onRefresh: () async {
+        await Future.wait([
           ref.read(returnListProvider(widget.filter).notifier).fetchReturns(),
-      child: ListView.separated(
+          ref
+              .read(
+                orderListProvider(const OrderFilter(status: 'delivered'))
+                    .notifier,
+              )
+              .fetchOrders(),
+        ]);
+      },
+      child: ListView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        itemCount: state.returns.length + (state.isFetchingMore ? 1 : 0),
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          if (index == state.returns.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.only(bottom: 28),
+        children: [
+          EligibleReturnOrdersSection(returnFilter: widget.filter),
+          if (state.isLoading && state.returns.isEmpty)
+            const SizedBox(
+              height: 180,
               child: Center(
                 child: CircularProgressIndicator(
                   color: AppColors.primaryOrange,
                 ),
               ),
-            );
-          }
-          final item = state.returns[index];
-          return _ReturnCard(returnRequest: item);
-        },
+            )
+          else if (state.error != null && state.returns.isEmpty)
+            SizedBox(
+              height: 230,
+              child: _MessageState(
+                icon: Icons.cloud_off_outlined,
+                title: 'Could not load returns',
+                subtitle: state.error!,
+                actionLabel: 'Try again',
+                onAction: () => ref
+                    .read(returnListProvider(widget.filter).notifier)
+                    .fetchReturns(),
+              ),
+            )
+          else if (state.returns.isEmpty)
+            SizedBox(
+              height: 230,
+              child: _MessageState(
+                icon: Icons.assignment_return_outlined,
+                title: widget.hasFilters
+                    ? 'No matching returns'
+                    : 'No returns yet',
+                subtitle: widget.hasFilters
+                    ? 'Try adjusting your search or filters.'
+                    : 'Your submitted return and exchange requests will appear here.',
+                actionLabel: widget.hasFilters ? 'Clear filters' : null,
+                onAction: widget.hasFilters ? widget.onClearFilters : null,
+              ),
+            )
+          else ...[
+            for (var index = 0; index < state.returns.length; index++)
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, index == 0 ? 8 : 0, 16, 12),
+                child: _ReturnCard(
+                  returnRequest: state.returns[index],
+                  onTap: () async {
+                    final cancelled = await context.push<bool>(
+                      '/account/returns/${state.returns[index].id}',
+                    );
+                    if (cancelled == true && context.mounted) {
+                      await Future.wait([
+                        ref
+                            .read(returnListProvider(widget.filter).notifier)
+                            .fetchReturns(),
+                        ref
+                            .read(
+                              orderListProvider(
+                                const OrderFilter(status: 'delivered'),
+                              ).notifier,
+                            )
+                            .fetchOrders(),
+                      ]);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Return request cancelled.'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            if (state.isFetchingMore)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.primaryOrange,
+                  ),
+                ),
+              ),
+            if (state.error != null)
+              TextButton.icon(
+                onPressed: () => ref
+                    .read(returnListProvider(widget.filter).notifier)
+                    .fetchReturns(),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Could not load more. Tap to retry.'),
+              ),
+          ],
+        ],
       ),
     );
   }
 }
 
-class _ReturnCard extends ConsumerWidget {
+class _ReturnCard extends StatelessWidget {
   final ReturnRequest returnRequest;
-  const _ReturnCard({required this.returnRequest});
+  final VoidCallback onTap;
+
+  const _ReturnCard({required this.returnRequest, required this.onTap});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final statusColor = _getReturnStatusColor(returnRequest.status);
+  Widget build(BuildContext context) {
+    final statusColor = returnStatusColor(returnRequest.status);
 
     return Material(
-      color: Colors.transparent,
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        onTap: () => _showReturnDetailBottomSheet(context, returnRequest, ref),
-        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE9EBEF)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.035),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: Return # + Status Badge
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Return #${returnRequest.returnNumber}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: kNavy,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  Expanded(
                     child: Text(
-                      returnRequest.formattedStatusLabel.toUpperCase(),
-                      style: TextStyle(
-                        color: statusColor,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                      'Return #${returnRequest.returnNumber}',
+                      style: const TextStyle(
+                        color: kNavy,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
+                  ),
+                  _StatusBadge(
+                    label: returnRequest.formattedStatusLabel,
+                    color: statusColor,
                   ),
                 ],
               ),
               const SizedBox(height: 4),
-
-              // Request Type Badge & Created Date Row
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
-                    ),
-                    child: Text(
-                      returnRequest.formattedRequestTypeLabel,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey[800],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _formatDate(returnRequest.createdAt),
-                    style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                  ),
-                ],
+              Text(
+                '${returnRequest.formattedRequestTypeLabel}  ·  ${_formatDate(returnRequest.createdAt)}',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
               ),
-              const SizedBox(height: 10),
-
-              // Product Image & Info
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1),
+              ),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (returnRequest.productImage != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: CachedNetworkImage(
-                        imageUrl: returnRequest.productImage!,
-                        width: 50,
-                        height: 50,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => Container(
-                          width: 50,
-                          height: 50,
-                          color: Colors.grey[100],
-                          child: const Icon(
-                            Icons.inventory_2_outlined,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.inventory_2_outlined,
-                        color: Colors.grey,
-                      ),
-                    ),
+                  _ProductImage(url: returnRequest.productImage, size: 68),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -835,356 +672,232 @@ class _ReturnCard extends ConsumerWidget {
                       children: [
                         Text(
                           returnRequest.productName ?? 'Item',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                            color: kNavy,
-                          ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: kNavy,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 6),
                         Text(
-                          'Order #${returnRequest.orderNumber} • Qty: ${returnRequest.quantity}',
+                          'Order #${returnRequest.orderNumber}',
                           style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey[600],
+                            color: Colors.grey.shade700,
+                            fontSize: 12,
                           ),
                         ),
-                        if (returnRequest.refundAmount > 0) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            'Refund: ${formatNPR(returnRequest.refundAmount)}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryOrange,
-                            ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Quantity: ${returnRequest.quantity}',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
-
-              const SizedBox(height: 8),
-              Text(
-                'Reason: ${returnRequest.reason}',
-                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-
-              if (returnRequest.response != null &&
-                  returnRequest.response!.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Vendor response: ${returnRequest.response}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontStyle: FontStyle.italic,
-                      color: kNavy,
-                    ),
+              if (returnRequest.reason.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  returnRequest.reason,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.grey.shade700,
+                    fontSize: 12,
+                    height: 1.4,
                   ),
                 ),
               ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showReturnDetailBottomSheet(
-    BuildContext context,
-    ReturnRequest item,
-    WidgetRef ref,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: EdgeInsets.only(
-          top: 20,
-          left: 20,
-          right: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Return #${item.returnNumber}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: kNavy,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Status Badges
+              const SizedBox(height: 12),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _getReturnStatusColor(item.status)
-                          .withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      item.formattedStatusLabel.toUpperCase(),
-                      style: TextStyle(
-                        color: _getReturnStatusColor(item.status),
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      item.formattedRequestTypeLabel,
-                      style: const TextStyle(
-                        color: kNavy,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Product Info Row
-              Row(
-                children: [
-                  if (item.productImage != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: CachedNetworkImage(
-                        imageUrl: item.productImage!,
-                        width: 60,
-                        height: 60,
-                        fit: BoxFit.cover,
+                  if (returnRequest.refundAmount > 0)
+                    Expanded(
+                      child: Text(
+                        'Refund ${formatNPR(returnRequest.refundAmount)}',
+                        style: const TextStyle(
+                          color: AppColors.primaryOrange,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     )
                   else
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.inventory_2_outlined,
-                        color: Colors.grey,
-                        size: 30,
-                      ),
+                    const Spacer(),
+                  const Text(
+                    'View details',
+                    style: TextStyle(
+                      color: kNavy,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.productName ?? 'Item',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: kNavy,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Order #${item.orderNumber} • Qty: ${item.quantity}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        if (item.refundAmount > 0) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            'Refund Amount: ${formatNPR(item.refundAmount)}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryOrange,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 16,
+                    color: kNavy,
                   ),
                 ],
               ),
-              const Divider(height: 24),
-
-              // Return Details Summary
-              _buildDetailRow('Created Date', _formatDate(item.createdAt)),
-              if (item.reasonType != null && item.reasonType!.isNotEmpty)
-                _buildDetailRow('Reason Type', item.reasonType!),
-              _buildDetailRow('Reason', item.reason),
-              _buildDetailRow(
-                'Preferred Resolution',
-                item.preferredResolution.toUpperCase(),
-              ),
-              if (item.response != null && item.response!.isNotEmpty)
-                _buildDetailRow('Vendor Response', item.response!),
-              if (item.reviewedAt != null)
-                _buildDetailRow('Reviewed Date', _formatDate(item.reviewedAt)),
-
-              if (item.status.toLowerCase() == 'pending' ||
-                  item.status.toLowerCase() == 'requested') ...[
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      try {
-                        const filter = ReturnFilter();
-                        await ref
-                            .read(returnListProvider(filter).notifier)
-                            .cancelReturn(item.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Return request cancelled.'),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to cancel: $e')),
-                          );
-                        }
-                      }
-                    },
-                    child: const Text(
-                      'Cancel Return Request',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 140,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey[600],
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: 13,
-                color: kNavy,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+class _ProductImage extends StatelessWidget {
+  final String? url;
+  final double size;
+
+  const _ProductImage({required this.url, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(
+        Icons.inventory_2_outlined,
+        color: Colors.grey,
+        size: 26,
+      ),
+    );
+
+    if (url == null || url!.isEmpty) return placeholder;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: CachedNetworkImage(
+        imageUrl: url!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorWidget: (_, _, _) => placeholder,
       ),
     );
   }
+}
 
-  Color _getReturnStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'requested':
-      case 'under_review':
-      case 'pending':
-        return Colors.orange;
-      case 'approved':
-      case 'pickup_arranged':
-      case 'collected':
-      case 'inspected':
-        return Colors.blue;
-      case 'exchange_dispatched':
-      case 'replacement_dispatched':
-      case 'refund_pending':
-        return Colors.purple;
-      case 'refunded':
-      case 'completed':
-        return Colors.green;
-      case 'rejected':
-      case 'cancelled':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
-  }
+class _StatusBadge extends StatelessWidget {
+  final String label;
+  final Color color;
 
-  String _formatDate(DateTime? dt) {
-    if (dt == null) return 'N/A';
-    return DateFormat('MMM d, yyyy').format(dt);
+  const _StatusBadge({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
   }
+}
+
+class _MessageState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _MessageState({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 58, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: kNavy,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 18),
+              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Color returnStatusColor(String status) {
+  switch (status.toLowerCase()) {
+    case 'requested':
+    case 'under_review':
+      return const Color(0xFFB76A00);
+    case 'approved':
+    case 'pickup_arranged':
+    case 'collected':
+    case 'inspected':
+      return const Color(0xFF2467B2);
+    case 'exchange_dispatched':
+    case 'replacement_dispatched':
+    case 'refund_pending':
+      return const Color(0xFF7146A5);
+    case 'refunded':
+    case 'completed':
+      return const Color(0xFF21834A);
+    case 'rejected':
+    case 'cancelled':
+      return const Color(0xFFB73737);
+    default:
+      return Colors.grey;
+  }
+}
+
+String _formatDate(DateTime? date) {
+  if (date == null) return 'Date unavailable';
+  return DateFormat('MMM d, yyyy').format(date.toLocal());
 }

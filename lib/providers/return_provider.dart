@@ -1,4 +1,6 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/product.dart';
 import '../models/return_model.dart';
 import '../services/return_service.dart';
@@ -13,23 +15,13 @@ class ReturnFilter {
   final String? status;
   final String? requestType;
   final String? search;
-  final String? dateFrom;
-  final String? dateTo;
 
-  const ReturnFilter({
-    this.status,
-    this.requestType,
-    this.search,
-    this.dateFrom,
-    this.dateTo,
-  });
+  const ReturnFilter({this.status, this.requestType, this.search});
 
   bool get hasActiveFilters {
     return (status != null && status!.isNotEmpty) ||
         (requestType != null && requestType!.isNotEmpty) ||
-        (search != null && search!.isNotEmpty) ||
-        (dateFrom != null && dateFrom!.isNotEmpty) ||
-        (dateTo != null && dateTo!.isNotEmpty);
+        (search != null && search!.isNotEmpty);
   }
 
   int get activeFilterCount {
@@ -37,7 +29,6 @@ class ReturnFilter {
     if (status != null && status!.isNotEmpty) count++;
     if (requestType != null && requestType!.isNotEmpty) count++;
     if (search != null && search!.isNotEmpty) count++;
-    if (dateFrom != null && dateFrom!.isNotEmpty && dateTo != null && dateTo!.isNotEmpty) count++;
     return count;
   }
 
@@ -48,17 +39,10 @@ class ReturnFilter {
           runtimeType == other.runtimeType &&
           status == other.status &&
           requestType == other.requestType &&
-          search == other.search &&
-          dateFrom == other.dateFrom &&
-          dateTo == other.dateTo;
+          search == other.search;
 
   @override
-  int get hashCode =>
-      status.hashCode ^
-      requestType.hashCode ^
-      search.hashCode ^
-      dateFrom.hashCode ^
-      dateTo.hashCode;
+  int get hashCode => status.hashCode ^ requestType.hashCode ^ search.hashCode;
 }
 
 class ReturnListState {
@@ -101,7 +85,8 @@ class ReturnListNotifier extends StateNotifier<ReturnListState> {
   final ReturnFilter filter;
   final Ref _ref;
 
-  ReturnListNotifier(this._service, this.filter, this._ref) : super(ReturnListState()) {
+  ReturnListNotifier(this._service, this.filter, this._ref)
+    : super(ReturnListState()) {
     fetchReturns();
   }
 
@@ -120,8 +105,6 @@ class ReturnListNotifier extends StateNotifier<ReturnListState> {
         status: filter.status,
         requestType: filter.requestType,
         search: filter.search,
-        dateFrom: filter.dateFrom,
-        dateTo: filter.dateTo,
       );
       state = state.copyWith(
         returns: res.data,
@@ -129,15 +112,12 @@ class ReturnListNotifier extends StateNotifier<ReturnListState> {
         isLoading: false,
       );
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
   Future<void> fetchNextPage() async {
-    if (state.isFetchingMore || !state.hasMore) return;
+    if (state.isFetchingMore || state.error != null || !state.hasMore) return;
     final nextPage = (state.meta?.currentPage ?? 1) + 1;
 
     state = state.copyWith(isFetchingMore: true);
@@ -148,8 +128,6 @@ class ReturnListNotifier extends StateNotifier<ReturnListState> {
         status: filter.status,
         requestType: filter.requestType,
         search: filter.search,
-        dateFrom: filter.dateFrom,
-        dateTo: filter.dateTo,
       );
       state = state.copyWith(
         returns: [...state.returns, ...res.data],
@@ -157,26 +135,32 @@ class ReturnListNotifier extends StateNotifier<ReturnListState> {
         isFetchingMore: false,
       );
     } catch (e) {
-      state = state.copyWith(isFetchingMore: false);
+      state = state.copyWith(isFetchingMore: false, error: e.toString());
     }
   }
 
   Future<void> submitReturn({
+    required String orderId,
     required String orderItemId,
     required String requestType,
     required String reasonType,
     required String reason,
     required int quantity,
-    required String preferredResolution,
+    String? preferredResolution,
+    String? returnMethod,
+    List<PlatformFile> media = const [],
   }) async {
     try {
       await _service.submitReturn(
+        orderId: orderId,
         orderItemId: orderItemId,
         requestType: requestType,
         reasonType: reasonType,
         reason: reason,
         quantity: quantity,
         preferredResolution: preferredResolution,
+        returnMethod: returnMethod,
+        media: media,
       );
       await fetchReturns();
     } catch (e) {
@@ -194,7 +178,13 @@ class ReturnListNotifier extends StateNotifier<ReturnListState> {
   }
 }
 
-final returnListProvider = StateNotifierProvider.autoDispose.family<ReturnListNotifier, ReturnListState, ReturnFilter>((ref, filter) {
-  final service = ref.watch(returnServiceProvider);
-  return ReturnListNotifier(service, filter, ref);
-});
+final returnListProvider = StateNotifierProvider.autoDispose
+    .family<ReturnListNotifier, ReturnListState, ReturnFilter>((ref, filter) {
+      final service = ref.watch(returnServiceProvider);
+      return ReturnListNotifier(service, filter, ref);
+    });
+
+final returnDetailProvider = FutureProvider.autoDispose
+    .family<ReturnRequest, String>(
+      (ref, returnId) => ref.watch(returnServiceProvider).getReturn(returnId),
+    );

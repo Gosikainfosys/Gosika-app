@@ -197,26 +197,43 @@ class ProductVariant {
 
 class Category {
   final String id;
+  final String? parentId;
   final String name;
   final String slug;
   final String? icon;
   final String? image;
+  final int productsCount;
+  final List<Category> children;
 
   Category({
     required this.id,
     required this.name,
     required this.slug,
+    this.parentId,
     this.icon,
     this.image,
+    this.productsCount = 0,
+    this.children = const [],
   });
 
   factory Category.fromJson(Map<String, dynamic> json) {
+    final rawChildren = json['children'];
     return Category(
       id: json['id']?.toString() ?? '',
+      parentId: json['parent_id']?.toString(),
       name: json['name']?.toString() ?? '',
       slug: json['slug']?.toString() ?? '',
       icon: json['icon']?.toString() ?? json['icon_url']?.toString(),
       image: json['image_url']?.toString() ?? json['image']?.toString(),
+      productsCount:
+          int.tryParse(json['products_count']?.toString() ?? '') ?? 0,
+      children: rawChildren is List
+          ? rawChildren
+              .whereType<Map>()
+              .map((child) =>
+                  Category.fromJson(Map<String, dynamic>.from(child)))
+              .toList()
+          : const [],
     );
   }
 }

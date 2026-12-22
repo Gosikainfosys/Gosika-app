@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/order.dart';
 import '../models/product.dart';
 import '../services/order_service.dart';
@@ -9,15 +10,19 @@ final orderServiceProvider = Provider((ref) {
   return OrderService(apiClient);
 });
 
-final orderDetailProvider = FutureProvider.family<Order, String>((ref, id) async {
+final orderDetailProvider = FutureProvider.family<Order, String>((
+  ref,
+  id,
+) async {
   final service = ref.watch(orderServiceProvider);
   return service.getOrderDetail(id);
 });
 
-final orderTrackingProvider = FutureProvider.family<List<OrderTracking>, String>((ref, id) async {
-  final service = ref.watch(orderServiceProvider);
-  return service.getTracking(id);
-});
+final orderTrackingProvider =
+    FutureProvider.family<List<OrderTracking>, String>((ref, id) async {
+      final service = ref.watch(orderServiceProvider);
+      return service.getTracking(id);
+    });
 
 class OrderFilter {
   final String? status;
@@ -25,12 +30,7 @@ class OrderFilter {
   final String? dateFrom;
   final String? dateTo;
 
-  const OrderFilter({
-    this.status,
-    this.search,
-    this.dateFrom,
-    this.dateTo,
-  });
+  const OrderFilter({this.status, this.search, this.dateFrom, this.dateTo});
 
   @override
   bool operator ==(Object other) =>
@@ -106,15 +106,12 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
         isLoading: false,
       );
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
   Future<void> fetchNextPage() async {
-    if (state.isFetchingMore || !state.hasMore) return;
+    if (state.isFetchingMore || state.error != null || !state.hasMore) return;
     final nextPage = (state.meta?.currentPage ?? 1) + 1;
 
     state = state.copyWith(isFetchingMore: true);
@@ -132,14 +129,24 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
         isFetchingMore: false,
       );
     } catch (e) {
-      state = state.copyWith(isFetchingMore: false);
+      state = state.copyWith(isFetchingMore: false, error: e.toString());
     }
   }
 
-  Future<void> cancelOrder(String orderId, String reason, String? explanation) async {
+  Future<void> cancelOrder(
+    String orderId,
+    String reason,
+    String? explanation,
+  ) async {
     try {
-      final updatedOrder = await _service.cancelOrder(orderId, reason: reason, explanation: explanation);
-      final updatedList = state.orders.map((o) => o.id == orderId ? updatedOrder : o).toList();
+      final updatedOrder = await _service.cancelOrder(
+        orderId,
+        reason: reason,
+        explanation: explanation,
+      );
+      final updatedList = state.orders
+          .map((o) => o.id == orderId ? updatedOrder : o)
+          .toList();
       state = state.copyWith(orders: updatedList);
     } catch (e) {
       rethrow;
@@ -147,7 +154,8 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
   }
 }
 
-final orderListProvider = StateNotifierProvider.autoDispose.family<OrderListNotifier, OrderListState, OrderFilter>((ref, filter) {
-  final service = ref.watch(orderServiceProvider);
-  return OrderListNotifier(service, filter);
-});
+final orderListProvider = StateNotifierProvider.autoDispose
+    .family<OrderListNotifier, OrderListState, OrderFilter>((ref, filter) {
+      final service = ref.watch(orderServiceProvider);
+      return OrderListNotifier(service, filter);
+    });

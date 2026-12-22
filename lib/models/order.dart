@@ -69,6 +69,20 @@ class Order {
     this.hasDeliveryOtp = false,
   });
 
+  List<OrderItem> get returnEligibleItems {
+    if (!canRequestReturn || status.toLowerCase() != 'delivered') {
+      return const [];
+    }
+
+    return items
+        .where(
+          (item) =>
+              item.canRequestReturn &&
+              item.deliveryStatus.toLowerCase() == 'delivered',
+        )
+        .toList();
+  }
+
   factory Order.fromJson(Map<String, dynamic> json) {
     // Items can come directly from json['items'] or flattened from json['vendor_orders']
     List rawItems = json['items'] as List? ?? [];
@@ -84,13 +98,20 @@ class Order {
         .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
         .toList();
 
-    final List<VendorOrder> parsedVendorOrders = (json['vendor_orders'] as List? ?? [])
-        .map((e) => VendorOrder.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final List<VendorOrder> parsedVendorOrders =
+        (json['vendor_orders'] as List? ?? [])
+            .map((e) => VendorOrder.fromJson(e as Map<String, dynamic>))
+            .toList();
 
-    final subtotalVal = double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0;
-    final grandTotalVal = double.tryParse(json['grand_total']?.toString() ?? '0') ?? 0.0;
-    final netTotalVal = double.tryParse(json['net_total']?.toString() ?? grandTotalVal.toString()) ?? grandTotalVal;
+    final subtotalVal =
+        double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0;
+    final grandTotalVal =
+        double.tryParse(json['grand_total']?.toString() ?? '0') ?? 0.0;
+    final netTotalVal =
+        double.tryParse(
+          json['net_total']?.toString() ?? grandTotalVal.toString(),
+        ) ??
+        grandTotalVal;
 
     return Order(
       id: json['id']?.toString() ?? '',
@@ -100,39 +121,62 @@ class Order {
       paymentStatus: json['payment_status']?.toString() ?? 'pending',
       subtotal: subtotalVal,
       discount: double.tryParse(json['discount']?.toString() ?? '0') ?? 0.0,
-      deliveryCharge: double.tryParse(json['delivery_charge']?.toString() ?? '0') ?? 0.0,
+      deliveryCharge:
+          double.tryParse(json['delivery_charge']?.toString() ?? '0') ?? 0.0,
       tax: double.tryParse(json['tax']?.toString() ?? '0') ?? 0.0,
       grandTotal: grandTotalVal,
-      refundedAmount: double.tryParse(json['refunded_amount']?.toString() ?? '0') ?? 0.0,
+      refundedAmount:
+          double.tryParse(json['refunded_amount']?.toString() ?? '0') ?? 0.0,
       netTotal: netTotalVal,
       currency: json['currency']?.toString() ?? 'NPR',
-      shippingAddress: json['shipping_address'] as Map<String, dynamic>? ?? json['shipping_address_snapshot'] as Map<String, dynamic>?,
+      shippingAddress:
+          json['shipping_address'] as Map<String, dynamic>? ??
+          json['shipping_address_snapshot'] as Map<String, dynamic>?,
       items: parsedItems,
       vendorOrders: parsedVendorOrders,
       customerNotes: json['customer_notes']?.toString(),
       placedAt: json['placed_at'] != null
           ? DateTime.tryParse(json['placed_at'].toString())
-          : (json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null),
-      confirmedAt: json['confirmed_at'] != null ? DateTime.tryParse(json['confirmed_at'].toString()) : null,
-      completedAt: json['completed_at'] != null ? DateTime.tryParse(json['completed_at'].toString()) : null,
-      cancelledAt: json['cancelled_at'] != null ? DateTime.tryParse(json['cancelled_at'].toString()) : null,
+          : (json['created_at'] != null
+                ? DateTime.tryParse(json['created_at'].toString())
+                : null),
+      confirmedAt: json['confirmed_at'] != null
+          ? DateTime.tryParse(json['confirmed_at'].toString())
+          : null,
+      completedAt: json['completed_at'] != null
+          ? DateTime.tryParse(json['completed_at'].toString())
+          : null,
+      cancelledAt: json['cancelled_at'] != null
+          ? DateTime.tryParse(json['cancelled_at'].toString())
+          : null,
       cancelledReason: json['cancelled_reason']?.toString(),
       canCancel: json['can_cancel'] == true || json['can_cancel'] == 1,
-      cancellationWindowMinutes: (json['cancellation_window_minutes'] as num?)?.toInt() ?? 0,
+      cancellationWindowMinutes:
+          (json['cancellation_window_minutes'] as num?)?.toInt() ?? 0,
       cancellationDeadline: json['cancellation_deadline'] != null
           ? DateTime.tryParse(json['cancellation_deadline'].toString())
           : null,
-      cancellationSecondsRemaining: (json['cancellation_seconds_remaining'] as num?)?.toInt() ?? 0,
-      cancellationBlockedReason: json['cancellation_blocked_reason']?.toString(),
+      cancellationSecondsRemaining:
+          (json['cancellation_seconds_remaining'] as num?)?.toInt() ?? 0,
+      cancellationBlockedReason: json['cancellation_blocked_reason']
+          ?.toString(),
       allowedCancellationReasons: json['allowed_cancellation_reasons'] != null
           ? List<String>.from(json['allowed_cancellation_reasons'])
-          : ['Mind changed', 'Ordered by mistake', 'Found better price elsewhere', 'Delayed delivery', 'Other'],
-      canRequestReturn: json['can_request_return'] == true || json['can_request_return'] == 1,
+          : [
+              'Mind changed',
+              'Ordered by mistake',
+              'Found better price elsewhere',
+              'Delayed delivery',
+              'Other',
+            ],
+      canRequestReturn:
+          json['can_request_return'] == true || json['can_request_return'] == 1,
       returnWindowExpiresAt: json['return_window_expires_at'] != null
           ? DateTime.tryParse(json['return_window_expires_at'].toString())
           : null,
       deliveryOtp: json['delivery_otp']?.toString(),
-      hasDeliveryOtp: json['has_delivery_otp'] == true || json['has_delivery_otp'] == 1,
+      hasDeliveryOtp:
+          json['has_delivery_otp'] == true || json['has_delivery_otp'] == 1,
     );
   }
 }
@@ -144,6 +188,7 @@ class VendorOrder {
   final String deliveryStatus;
   final double grandTotal;
   final List<OrderItem> items;
+  final DeliveryPartnerSummary? deliveryPartner;
 
   VendorOrder({
     required this.id,
@@ -152,19 +197,63 @@ class VendorOrder {
     required this.deliveryStatus,
     required this.grandTotal,
     required this.items,
+    this.deliveryPartner,
   });
 
   factory VendorOrder.fromJson(Map<String, dynamic> json) {
+    DeliveryPartnerSummary? deliveryPartner;
+    final rawAssignment = json['assignment'];
+    if (rawAssignment is Map) {
+      final assignment = Map<String, dynamic>.from(rawAssignment);
+      final rawPartner = assignment['delivery_partner'];
+      if (rawPartner is Map) {
+        deliveryPartner = DeliveryPartnerSummary.fromJson(
+          Map<String, dynamic>.from(rawPartner),
+        );
+      } else {
+        final partnerName = assignment['delivery_partner_name']?.toString();
+        if (partnerName != null && partnerName.isNotEmpty) {
+          deliveryPartner = DeliveryPartnerSummary(name: partnerName);
+        }
+      }
+    }
+
     return VendorOrder(
       id: json['id']?.toString() ?? '',
       vendorOrderNumber: json['vendor_order_number']?.toString() ?? '',
       status: json['status']?.toString() ?? 'pending',
       deliveryStatus: json['delivery_status']?.toString() ?? 'pending',
-      grandTotal: double.tryParse(json['grand_total']?.toString() ?? '0') ?? 0.0,
-      items: (json['items'] as List?)
+      grandTotal:
+          double.tryParse(json['grand_total']?.toString() ?? '0') ?? 0.0,
+      items:
+          (json['items'] as List?)
               ?.map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
+      deliveryPartner: deliveryPartner,
+    );
+  }
+}
+
+class DeliveryPartnerSummary {
+  final String name;
+  final String? phone;
+  final String? vehicleType;
+  final String? vehicleNumber;
+
+  const DeliveryPartnerSummary({
+    required this.name,
+    this.phone,
+    this.vehicleType,
+    this.vehicleNumber,
+  });
+
+  factory DeliveryPartnerSummary.fromJson(Map<String, dynamic> json) {
+    return DeliveryPartnerSummary(
+      name: json['name']?.toString() ?? '',
+      phone: json['phone']?.toString(),
+      vehicleType: json['vehicle_type']?.toString(),
+      vehicleNumber: json['vehicle_number']?.toString(),
     );
   }
 }
@@ -213,7 +302,8 @@ class OrderItem {
       unitPrice: double.tryParse(json['unit_price']?.toString() ?? '0') ?? 0.0,
       lineTotal: double.tryParse(json['line_total']?.toString() ?? '0') ?? 0.0,
       deliveryStatus: json['delivery_status']?.toString() ?? 'pending',
-      canRequestReturn: json['can_request_return'] == true || json['can_request_return'] == 1,
+      canRequestReturn:
+          json['can_request_return'] == true || json['can_request_return'] == 1,
     );
   }
 }
@@ -221,13 +311,19 @@ class OrderItem {
 class OrderTracking {
   final String status;
   final String note;
+  final String? title;
+  final String? description;
+  final String? locationZone;
   final double? latitude;
   final double? longitude;
-  final DateTime trackedAt;
+  final DateTime? trackedAt;
 
   OrderTracking({
     required this.status,
     required this.note,
+    this.title,
+    this.description,
+    this.locationZone,
     this.latitude,
     this.longitude,
     required this.trackedAt,
@@ -237,11 +333,14 @@ class OrderTracking {
     return OrderTracking(
       status: json['status']?.toString() ?? '',
       note: json['note']?.toString() ?? '',
+      title: json['title']?.toString(),
+      description: json['description']?.toString(),
+      locationZone: json['location_zone']?.toString(),
       latitude: double.tryParse(json['latitude']?.toString() ?? ''),
       longitude: double.tryParse(json['longitude']?.toString() ?? ''),
-      trackedAt: json['tracked_at'] != null
-          ? DateTime.tryParse(json['tracked_at'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+      trackedAt: DateTime.tryParse(
+        (json['tracked_at'] ?? json['created_at'] ?? '').toString(),
+      ),
     );
   }
 }
@@ -305,17 +404,31 @@ class CheckoutSummary {
     return CheckoutSummary(
       subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0,
       discount: double.tryParse(json['discount']?.toString() ?? '0') ?? 0.0,
-      deliveryCharge: double.tryParse(json['delivery_charge']?.toString() ?? json['shipping_charge']?.toString() ?? '0') ?? 0.0,
+      deliveryCharge:
+          double.tryParse(
+            json['delivery_charge']?.toString() ??
+                json['shipping_charge']?.toString() ??
+                '0',
+          ) ??
+          0.0,
       deliveryByStore: rawDeliveryByStore is List
           ? rawDeliveryByStore
-              .whereType<Map<String, dynamic>>()
-              .map(StoreDeliveryBreakdown.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(StoreDeliveryBreakdown.fromJson)
+                .toList()
           : const [],
       tax: double.tryParse(json['tax']?.toString() ?? '0') ?? 0.0,
-      grandTotal: double.tryParse(json['grand_total']?.toString() ?? json['total']?.toString() ?? '0') ?? 0.0,
+      grandTotal:
+          double.tryParse(
+            json['grand_total']?.toString() ?? json['total']?.toString() ?? '0',
+          ) ??
+          0.0,
       couponCode: json['coupon_code']?.toString(),
-      availablePaymentMethods: List<String>.from(json['available_payment_methods'] ?? json['payment_methods'] ?? ['cod', 'khalti', 'esewa']),
+      availablePaymentMethods: List<String>.from(
+        json['available_payment_methods'] ??
+            json['payment_methods'] ??
+            ['cod', 'khalti', 'esewa'],
+      ),
       itemCount: (json['item_count'] as num?)?.toInt() ?? 0,
     );
   }

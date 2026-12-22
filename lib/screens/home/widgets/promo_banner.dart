@@ -91,7 +91,7 @@ class _PromoBannerState extends State<PromoBanner> {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Center(
         child: Column(
@@ -124,6 +124,42 @@ class _PromoBannerState extends State<PromoBanner> {
     );
   }
 
+  Widget _buildExploreButton() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.primaryOrange,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Explore Deals',
+            style: AppTextStyles.button.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(
+            Icons.arrow_forward_rounded,
+            size: 14,
+            color: Colors.white,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final campaigns = widget.campaigns;
@@ -135,7 +171,7 @@ class _PromoBannerState extends State<PromoBanner> {
       return Column(
         children: [
           SizedBox(
-            height: 195,
+            height: 185,
             child: PageView.builder(
               controller: _pageController,
               onPageChanged: (index) {
@@ -145,128 +181,30 @@ class _PromoBannerState extends State<PromoBanner> {
               itemBuilder: (context, index) {
                 final c = campaigns[index];
                 final imageUrl = c.getImageUrl(isMobile);
-                final discText = c.discountText;
 
                 return GestureDetector(
                   onTap: () => context.push('/shop'),
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      gradient: LinearGradient(
-                        colors: [
-                          const Color(0xFFFFFFFF),
-                          const Color(0xFFF8FAFC),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.white,
                       border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x0C000000),
-                          blurRadius: 12,
-                          offset: Offset(0, 4),
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
                         ),
                       ],
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          // Left Responsive Text Column
-                          Expanded(
-                            flex: 6,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                constraints: const BoxConstraints(maxWidth: 220),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (c.title.isNotEmpty)
-                                      Text(
-                                        c.title,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.bodyMedium.copyWith(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.darkText,
-                                          height: 1.2,
-                                        ),
-                                      ),
-                                    const SizedBox(height: 4),
-
-                                    if (discText != null) ...[
-                                      Text(
-                                        discText,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.heading1.copyWith(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.primaryOrange,
-                                          height: 1.1,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                    ],
-
-                                    if (c.tagline.isNotEmpty || c.description.isNotEmpty) ...[
-                                      Text(
-                                        c.tagline.isNotEmpty ? c.tagline : c.description,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.bodySmall.copyWith(
-                                          fontSize: 11,
-                                          color: AppColors.secondaryText,
-                                          height: 1.2,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                    ],
-
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primaryOrange,
-                                        borderRadius: BorderRadius.circular(16),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Color(0x30FF5722),
-                                            blurRadius: 6,
-                                            offset: Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Text(
-                                        'Explore Deals',
-                                        style: AppTextStyles.button.copyWith(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          // Right Image Column
-                          if (imageUrl.isNotEmpty)
-                            Expanded(
-                              flex: 5,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: CachedNetworkImage(
+                    child: Stack(
+                      children: [
+                        // Full Background Hero Image
+                        Positioned.fill(
+                          child: imageUrl.isNotEmpty
+                              ? CachedNetworkImage(
                                   imageUrl: imageUrl,
                                   fit: BoxFit.cover,
                                   placeholder: (context, url) => Container(
@@ -275,14 +213,19 @@ class _PromoBannerState extends State<PromoBanner> {
                                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryOrange),
                                     ),
                                   ),
-                                  errorWidget: (context, error, stackTrace) {
-                                    return _buildImageErrorWidget(() => setState(() {}));
-                                  },
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                                  errorWidget: (context, error, stackTrace) =>
+                                      _buildImageErrorWidget(() => setState(() {})),
+                                )
+                              : _buildImageErrorWidget(null),
+                        ),
+
+                        // Bottom-Left ONLY Button on Hero (No Texts)
+                        Positioned(
+                          left: 16,
+                          bottom: 16,
+                          child: _buildExploreButton(),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -335,28 +278,40 @@ class _PromoBannerState extends State<PromoBanner> {
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(20),
                       color: Colors.white,
                       border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x0C000000),
-                          blurRadius: 12,
-                          offset: Offset(0, 4),
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
                         ),
                       ],
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: imageUrl.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            height: double.infinity,
-                            errorWidget: (context, error, stackTrace) =>
-                                _buildImageErrorWidget(() => setState(() {})),
-                          )
-                        : _buildImageErrorWidget(null),
+                    child: Stack(
+                      children: [
+                        // Full Background Hero Image
+                        Positioned.fill(
+                          child: imageUrl.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: imageUrl,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (context, error, stackTrace) =>
+                                      _buildImageErrorWidget(() => setState(() {})),
+                                )
+                              : _buildImageErrorWidget(null),
+                        ),
+
+                        // Bottom-Left ONLY Button on Hero (No Texts)
+                        Positioned(
+                          left: 16,
+                          bottom: 16,
+                          child: _buildExploreButton(),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -386,66 +341,38 @@ class _PromoBannerState extends State<PromoBanner> {
       );
     }
 
-    // 3. Deliberate Neutral Fallback Hero (when no active campaigns or banners exist)
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      height: 170,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF7A00), Color(0xFFFF5500)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x20FF5722),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'WELCOME TO GOSIKA',
-                      style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Your Shopping Destination across Nepal',
-                      style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900, height: 1.2),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: () => context.push('/shop'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.primaryOrange,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        minimumSize: const Size(90, 32),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 0,
-                      ),
-                      child: const Text('Shop Now', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
-                  ],
-                ),
-              ),
+    // 3. Fallback Hero (when no active campaigns or banners exist)
+    return GestureDetector(
+      onTap: () => context.push('/shop'),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        height: 170,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: AppColors.paleOrange,
+          border: Border.all(color: AppColors.lightPeach),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0C000000),
+              blurRadius: 8,
+              offset: Offset(0, 3),
             ),
-            const Icon(Icons.shopping_bag_outlined, size: 64, color: Colors.white24),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            const Positioned(
+              right: 20,
+              bottom: 20,
+              child: Icon(Icons.shopping_bag_outlined, size: 80, color: AppColors.lightPeach),
+            ),
+            Positioned(
+              left: 16,
+              bottom: 16,
+              child: _buildExploreButton(),
+            ),
           ],
         ),
       ),

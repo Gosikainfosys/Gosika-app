@@ -141,7 +141,31 @@ void main() {
       expect(p.image, startsWith('https://admin.itti.com.np/storage/product/lenovo-v15'));
       expect(p.images.length, 2);
       expect(p.images[0], startsWith('https://admin.itti.com.np/storage/product/lenovo-v15'));
-      expect(p.images[1], equals('https://gosika.com.np/storage/product/lenovo-v15-2.webp'));
+      expect(p.images[1], equals('https://gosika.sital.info.np/storage/product/lenovo-v15-2.webp'));
+    });
+
+    test('Category parses hierarchy and product counts from API data', () {
+      final parent = Category.fromJson({
+        'id': 'parent-id',
+        'name': 'Handicrafts',
+        'slug': 'handicrafts',
+        'products_count': '142',
+        'children': [
+          {
+            'id': 'child-id',
+            'parent_id': 'parent-id',
+            'name': 'Wood Carvings',
+            'slug': 'wood-carvings',
+            'products_count': 24,
+          },
+        ],
+      });
+
+      expect(parent.parentId, isNull);
+      expect(parent.productsCount, 142);
+      expect(parent.children, hasLength(1));
+      expect(parent.children.single.parentId, 'parent-id');
+      expect(parent.children.single.productsCount, 24);
     });
 
     test('4. Price formatting helper logic for valid and missing/invalid values', () {

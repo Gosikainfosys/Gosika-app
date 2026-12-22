@@ -7,7 +7,7 @@ void main() {
     test('1. Native Google endpoint URL is POST /api/v1/auth/google/native', () {
       final nativeEndpointUri = Uri.parse('$kBaseUrl/auth/google/native');
       expect(nativeEndpointUri.scheme, equals('https'));
-      expect(nativeEndpointUri.host, equals('gosika.com.np'));
+      expect(nativeEndpointUri.host, equals('gosika.sital.info.np'));
       expect(nativeEndpointUri.path, equals('/api/v1/auth/google/native'));
     });
 

@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../models/product.dart';
 import '../models/order.dart';
 import '../models/address.dart';
+import '../models/review.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/welcome_screen.dart';
 import '../screens/auth/register_screen.dart';
@@ -22,10 +23,14 @@ import '../screens/checkout/order_success_screen.dart';
 import '../screens/orders/order_list_screen.dart';
 import '../screens/orders/order_detail_screen.dart';
 import '../screens/orders/returns_screen.dart';
+import '../screens/orders/return_detail_screen.dart';
+import '../screens/orders/return_request_form_screen.dart';
 import '../screens/account/account_screen.dart';
 import '../screens/account/profile_screen.dart';
 import '../screens/account/address_list_screen.dart';
 import '../screens/account/my_reviews_screen.dart';
+import '../screens/account/review_detail_screen.dart';
+import '../screens/account/write_review_screen.dart';
 import '../screens/account/wishlist_screen.dart';
 import '../screens/message/message_screen.dart';
 import '../screens/splash_screen.dart';
@@ -288,8 +293,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const MyReviewsScreen(),
       ),
       GoRoute(
+        path: '/account/reviews/write',
+        builder: (context, state) => state.extra is PendingReviewItem
+            ? WriteReviewScreen(item: state.extra as PendingReviewItem)
+            : const MyReviewsScreen(),
+      ),
+      GoRoute(
+        path: '/account/reviews/:reviewId',
+        builder: (context, state) => state.extra is CustomerReview
+            ? ReviewDetailScreen(review: state.extra as CustomerReview)
+            : const MyReviewsScreen(),
+      ),
+      GoRoute(
         path: '/account/returns',
         builder: (context, state) => const ReturnsScreen(),
+      ),
+      GoRoute(
+        path: '/account/returns/new',
+        builder: (context, state) => state.extra is Order
+            ? ReturnRequestFormScreen(order: state.extra as Order)
+            : const ReturnsScreen(),
+      ),
+      GoRoute(
+        path: '/account/returns/:returnId',
+        builder: (context, state) =>
+            ReturnDetailScreen(returnId: state.pathParameters['returnId']!),
       ),
       GoRoute(
         path: '/wishlist',

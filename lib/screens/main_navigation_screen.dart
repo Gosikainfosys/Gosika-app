@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../core/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
 import 'account/account_screen.dart';
-import 'account/wishlist_screen.dart';
 import 'cart/cart_screen.dart';
 import 'catalog/category_screen.dart';
 import 'home/home_screen.dart';
 import 'home/widgets/floating_bottom_nav.dart';
+import 'message/message_screen.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
 
   @override
-  ConsumerState<MainNavigationScreen> createState() => _MainNavigationScreenState();
+  ConsumerState<MainNavigationScreen> createState() =>
+      _MainNavigationScreenState();
 }
 
 class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
@@ -23,15 +25,15 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   bool _isSendingOtp = false;
 
   final List<Widget> _screens = const [
-    HomeScreen(),     // Index 0: Home (Extreme Left)
+    HomeScreen(), // Index 0: Home (Extreme Left)
     CategoryScreen(), // Index 1: Categories
-    CartScreen(),     // Index 2: Cart (Middle)
-    WishlistScreen(), // Index 3: Wishlist
-    AccountScreen(),  // Index 4: Account (Extreme Right)
+    CartScreen(), // Index 2: Cart (Middle)
+    MessageScreen(), // Index 3: Messages
+    AccountScreen(), // Index 4: Account (Extreme Right)
   ];
 
   void _onItemTapped(int index) {
-    final requiresAuth = [3, 4].contains(index); // Wishlist (3), Account (4)
+    final requiresAuth = index == 4; // Account
     final isAuthenticated = ref.read(authProvider).isAuthenticated;
 
     if (requiresAuth && !isAuthenticated) {
@@ -65,7 +67,10 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
 
     // Show banner after login if email is unverified (emailVerifiedAt == null)
     final bool showUnverifiedBanner =
-        authState.isAuthenticated && user != null && user.emailVerifiedAt == null && !_bannerDismissed;
+        authState.isAuthenticated &&
+        user != null &&
+        user.emailVerifiedAt == null &&
+        !_bannerDismissed;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -75,10 +80,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
         child: Stack(
           children: [
             // Active Screen
-            IndexedStack(
-              index: _selectedIndex,
-              children: _screens,
-            ),
+            IndexedStack(index: _selectedIndex, children: _screens),
 
             // Non-blocking Unverified Email Banner
             if (showUnverifiedBanner)
@@ -90,10 +92,17 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                   elevation: 4,
                   color: AppColors.primaryOrange,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
-                        const Icon(Icons.mark_email_unread_rounded, color: Colors.white, size: 20),
+                        const Icon(
+                          Icons.mark_email_unread_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                         const SizedBox(width: 10),
                         const Expanded(
                           child: Text(
@@ -106,9 +115,14 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                           ),
                         ),
                         InkWell(
-                          onTap: _isSendingOtp ? null : () => _handleBannerVerify(user.email),
+                          onTap: _isSendingOtp
+                              ? null
+                              : () => _handleBannerVerify(user.email),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(20),
@@ -135,7 +149,11 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                         const SizedBox(width: 8),
                         GestureDetector(
                           onTap: () => setState(() => _bannerDismissed = true),
-                          child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
                         ),
                       ],
                     ),

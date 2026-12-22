@@ -35,7 +35,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="gosika.com.np" />
+                    android:host="gosika.sital.info.np" />
                 <data
                     android:scheme="gosika"
                     android:host="social-auth" />

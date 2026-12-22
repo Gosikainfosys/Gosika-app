@@ -32,7 +32,7 @@ void main() {
       expect(campaign.discountText, isNull);
 
       final imageUrl = campaign.getImageUrl(true);
-      expect(imageUrl, 'https://gosika.com.np/storage/uploads/campaigns/5dbc3599-4321-4a83-9b10-63107609babc.png');
+      expect(imageUrl, 'https://gosika.sital.info.np/storage/uploads/campaigns/5dbc3599-4321-4a83-9b10-63107609babc.png');
     });
 
     test('2. Campaign with discount percentage and mobile image', () {
@@ -57,8 +57,8 @@ void main() {
 
       final campaign = Campaign.fromJson(json);
       expect(campaign.discountText, 'Up to 10% OFF');
-      expect(campaign.getImageUrl(true), 'https://gosika.com.np/storage/uploads/campaigns/a64c7e78-mobile.jpg');
-      expect(campaign.getImageUrl(false), 'https://gosika.com.np/storage/uploads/campaigns/a64c7e78-fb78-418d-8e7b-5e47d377b973.jpg');
+      expect(campaign.getImageUrl(true), 'https://gosika.sital.info.np/storage/uploads/campaigns/a64c7e78-mobile.jpg');
+      expect(campaign.getImageUrl(false), 'https://gosika.sital.info.np/storage/uploads/campaigns/a64c7e78-fb78-418d-8e7b-5e47d377b973.jpg');
     });
 
     testWidgets('3. PromoBanner widget renders campaign content without RenderFlex overflow', (WidgetTester tester) async {
@@ -91,7 +91,7 @@ void main() {
       );
 
       await tester.pump();
-      expect(find.textContaining('Start Selling on Gosika'), findsOneWidget);
+      expect(find.text('Explore Deals'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -105,7 +105,7 @@ void main() {
       );
 
       await tester.pump();
-      expect(find.text('WELCOME TO GOSIKA'), findsOneWidget);
+      expect(find.text('Explore Deals'), findsOneWidget);
     });
   });
 }

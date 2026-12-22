@@ -3,33 +3,33 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  /// Primary orange brand/accent color (#FF5500)
-  static const Color primaryOrange = Color(0xFFFF5500);
+  /// Primary vibrant orange brand/accent color (#FF5A00)
+  static const Color primaryOrange = Color(0xFFFF5A00);
 
-  /// Dark orange (#E96816 / #FF7A3D)
-  static const Color darkOrange = Color(0xFFE96816);
-  static const Color secondaryOrange = Color(0xFFFF7A3D);
+  /// Dark orange (#E55000 / #FF7A00)
+  static const Color darkOrange = Color(0xFFE55000);
+  static const Color secondaryOrange = Color(0xFFFF7A00);
 
-  /// Pale orange for trust card fills & badges (#FFF0E8)
-  static const Color paleOrange = Color(0xFFFFF0E8);
+  /// Pale warm orange for trust card fills, chips & badges (#FFF2EC)
+  static const Color paleOrange = Color(0xFFFFF2EC);
 
-  /// Soft light peach for container highlights (#FFE8D6)
-  static const Color lightPeach = Color(0xFFFFE8D6);
+  /// Soft light peach for container highlights & borders (#FFEAD9)
+  static const Color lightPeach = Color(0xFFFFEAD9);
 
-  /// Cream background (#FFF9F4 / #FFF9F2)
-  static const Color creamBackground = Color(0xFFFFF9F4);
+  /// Clean off-white canvas background (#FAF8F5)
+  static const Color creamBackground = Color(0xFFFAF8F5);
 
   /// Clean white background
   static const Color white = Color(0xFFFFFFFF);
 
-  /// Dark navy text (#142033 / #252525)
+  /// Dark navy text (#142033)
   static const Color darkText = Color(0xFF142033);
   static const Color primaryText = Color(0xFF142033);
 
-  /// Secondary subtitle & hint text color
+  /// Secondary subtitle & hint text color (#777777)
   static const Color secondaryText = Color(0xFF777777);
 
-  /// Border line color
+  /// Subtle border line color (#EAE4DE)
   static const Color border = Color(0xFFEAE4DE);
 
   /// Success green state
@@ -42,5 +42,5 @@ class AppColors {
   static const Color inputBackground = Color(0xFFFAFAFA);
 
   /// Subtle shadow color
-  static const Color shadowColor = Color(0x1A000000);
+  static const Color shadowColor = Color(0x14000000);
 }

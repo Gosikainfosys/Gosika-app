@@ -1,72 +1,49 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/review.dart';
 import '../../providers/review_provider.dart';
 
-class MyReviewsScreen extends ConsumerStatefulWidget {
+class MyReviewsScreen extends ConsumerWidget {
   const MyReviewsScreen({super.key});
 
   @override
-  ConsumerState<MyReviewsScreen> createState() => _MyReviewsScreenState();
-}
-
-class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.creamBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0.5,
-        title: const Text(
-          'My Reviews',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.darkText,
-            fontSize: 18,
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: AppColors.creamBackground,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+          elevation: 0,
+          title: const Text(
+            'My Reviews',
+            style: TextStyle(
+              color: kNavy,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          bottom: const TabBar(
+            labelColor: AppColors.primaryOrange,
+            unselectedLabelColor: Color(0xFF747B86),
+            indicatorColor: AppColors.primaryOrange,
+            indicatorWeight: 3,
+            labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            tabs: [
+              Tab(text: 'To review'),
+              Tab(text: 'My reviews'),
+            ],
           ),
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primaryOrange,
-          unselectedLabelColor: Colors.grey[600],
-          indicatorColor: AppColors.primaryOrange,
-          indicatorWeight: 3,
-          labelStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-          tabs: const [
-            Tab(text: 'To Review'),
-            Tab(text: 'My Reviews'),
-          ],
+        body: const TabBarView(
+          children: [_PendingReviewsTab(), _SubmittedReviewsTab()],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: const [_PendingReviewsTab(), _SubmittedReviewsTab()],
       ),
     );
   }
@@ -75,59 +52,24 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen>
 class _PendingReviewsTab extends ConsumerWidget {
   const _PendingReviewsTab();
 
-  void _openReviewModal(
-    BuildContext context,
-    WidgetRef ref,
-    PendingReviewItem item,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _WriteReviewSheet(item: item),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pendingAsync = ref.watch(pendingReviewsProvider);
-
-    return pendingAsync.when(
+    final reviews = ref.watch(pendingReviewsProvider);
+    return reviews.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => _ReviewErrorState(
+        message: error.toString(),
+        onRetry: () =>
+            ref.read(pendingReviewsProvider.notifier).fetchPendingReviews(),
+      ),
       data: (items) {
         if (items.isEmpty) {
-          return RefreshIndicator(
+          return _ReviewEmptyState(
+            icon: Icons.rate_review_outlined,
+            title: 'Nothing to review yet',
+            message: 'Products from delivered orders will appear here when they are ready for a review.',
             onRefresh: () =>
                 ref.read(pendingReviewsProvider.notifier).fetchPendingReviews(),
-            child: ListView(
-              children: [
-                const SizedBox(height: 100),
-                Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.rate_review_outlined,
-                        size: 70,
-                        color: Colors.grey[300],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'No pending reviews',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: kNavy,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Delivered items eligible for review will show up here.',
-                        style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           );
         }
 
@@ -135,106 +77,37 @@ class _PendingReviewsTab extends ConsumerWidget {
           onRefresh: () =>
               ref.read(pendingReviewsProvider.notifier).fetchPendingReviews(),
           child: ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
             itemCount: items.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Row(
-                  children: [
-                    if (item.image != null)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: CachedNetworkImage(
-                          imageUrl: item.image!,
-                          width: 54,
-                          height: 54,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                    else
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.shopping_bag_outlined,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.productName,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: kNavy,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Order #${item.orderNumber} • ${formatNPR(item.unitPrice)}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => _PendingReviewCard(
+              item: items[index],
+              onWriteReview: () async {
+                final submitted = await context.push<bool>(
+                  '/account/reviews/write',
+                  extra: items[index],
+                );
+                if (submitted != true || !context.mounted) return;
+
+                await Future.wait([
+                  ref
+                      .read(pendingReviewsProvider.notifier)
+                      .fetchPendingReviews(),
+                  ref.read(customerReviewsProvider.notifier).fetchReviews(),
+                ]);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Review submitted. It will appear after moderation.',
                     ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryOrange,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                      onPressed: () => _openReviewModal(context, ref, item),
-                      child: const Text(
-                        'Review',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                  ),
+                );
+              },
+            ),
           ),
         );
       },
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryOrange),
-      ),
-      error: (e, s) => _ReviewErrorState(
-        message: e.toString(),
-        onRetry: () =>
-            ref.read(pendingReviewsProvider.notifier).fetchPendingReviews(),
-      ),
     );
   }
 }
@@ -244,39 +117,22 @@ class _SubmittedReviewsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reviewsAsync = ref.watch(customerReviewsProvider);
-
-    return reviewsAsync.when(
-      data: (reviews) {
-        if (reviews.isEmpty) {
-          return RefreshIndicator(
+    final reviews = ref.watch(customerReviewsProvider);
+    return reviews.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => _ReviewErrorState(
+        message: error.toString(),
+        onRetry: () =>
+            ref.read(customerReviewsProvider.notifier).fetchReviews(),
+      ),
+      data: (items) {
+        if (items.isEmpty) {
+          return _ReviewEmptyState(
+            icon: Icons.rate_review_outlined,
+            title: 'No reviews yet',
+            message: 'Your submitted product reviews and their moderation status will show here.',
             onRefresh: () =>
                 ref.read(customerReviewsProvider.notifier).fetchReviews(),
-            child: ListView(
-              children: [
-                const SizedBox(height: 100),
-                Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.star_outline_rounded,
-                        size: 70,
-                        color: Colors.grey[300],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'No reviews submitted yet',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: kNavy,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           );
         }
 
@@ -284,400 +140,257 @@ class _SubmittedReviewsTab extends ConsumerWidget {
           onRefresh: () =>
               ref.read(customerReviewsProvider.notifier).fetchReviews(),
           child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: reviews.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final review = reviews[index];
-              return Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          review.productName,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: kNavy,
-                          ),
-                        ),
-                        const Spacer(),
-                        Row(
-                          children: List.generate(
-                            5,
-                            (i) => Icon(
-                              i < review.rating
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              color: Colors.amber,
-                              size: 16,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (review.title != null && review.title!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        review.title!,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: kNavy,
-                        ),
-                      ),
-                    ],
-                    if (review.body != null && review.body!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        review.body!,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[800]),
-                      ),
-                    ],
-                    if (review.photos.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: review.photos
-                            .map(
-                              (p) => ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: CachedNetworkImage(
-                                  imageUrl: p,
-                                  width: 60,
-                                  height: 60,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
-                    if (review.reply != null && review.reply!.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[100],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Vendor Reply:',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: kNavy,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              review.reply!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey[700],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            },
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => _SubmittedReviewCard(
+              review: items[index],
+              onTap: () => context.push(
+                '/account/reviews/${items[index].id}',
+                extra: items[index],
+              ),
+            ),
           ),
         );
       },
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryOrange),
-      ),
-      error: (e, s) => _ReviewErrorState(
-        message: e.toString(),
-        onRetry: () =>
-            ref.read(customerReviewsProvider.notifier).fetchReviews(),
-      ),
     );
   }
 }
 
-class _ReviewErrorState extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-
-  const _ReviewErrorState({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.cloud_off_outlined,
-              size: 48,
-              color: AppColors.secondaryText,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Could not load reviews',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.darkText,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.secondaryText,
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WriteReviewSheet extends ConsumerStatefulWidget {
+class _PendingReviewCard extends StatelessWidget {
   final PendingReviewItem item;
-  const _WriteReviewSheet({required this.item});
+  final VoidCallback onWriteReview;
 
-  @override
-  ConsumerState<_WriteReviewSheet> createState() => _WriteReviewSheetState();
-}
-
-class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
-  int _rating = 5;
-  final _titleController = TextEditingController();
-  final _bodyController = TextEditingController();
-  final List<File> _selectedPhotos = [];
-  bool _isSubmitting = false;
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _bodyController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickPhotos() async {
-    final picker = ImagePicker();
-    final pickedFiles = await picker.pickMultiImage(imageQuality: 80);
-    if (pickedFiles.isNotEmpty) {
-      setState(() {
-        _selectedPhotos.addAll(pickedFiles.map((f) => File(f.path)));
-      });
-    }
-  }
-
-  Future<void> _submit() async {
-    setState(() => _isSubmitting = true);
-    try {
-      final service = ref.read(reviewServiceProvider);
-      await service.submitReview(
-        productUuid: widget.item.productId,
-        rating: _rating,
-        title: _titleController.text.trim(),
-        body: _bodyController.text.trim(),
-        orderItemId: widget.item.id,
-        photoFiles: _selectedPhotos,
-      );
-
-      await ref.read(pendingReviewsProvider.notifier).fetchPendingReviews();
-      await ref.read(customerReviewsProvider.notifier).fetchReviews();
-
-      if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Review submitted successfully!'),
-            backgroundColor: kSuccess,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to submit review: $e'),
-            backgroundColor: kDanger,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
+  const _PendingReviewCard({required this.item, required this.onWriteReview});
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 150),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    final orderNumber = item.orderNumber.isEmpty
+        ? item.orderId
+        : item.orderNumber;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(),
+      child: Column(
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Text(
-                'Write a Review for ${widget.item.productName}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: kNavy,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Star Rating
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  5,
-                  (index) => IconButton(
-                    icon: Icon(
-                      index < _rating
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
-                      color: Colors.amber,
-                      size: 32,
-                    ),
-                    onPressed: () => setState(() => _rating = index + 1),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              TextField(
-                controller: _titleController,
-                decoration: InputDecoration(
-                  labelText: 'Title (optional)',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              TextField(
-                controller: _bodyController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: 'Review body (optional)',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Photos row
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _pickPhotos,
-                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                    label: const Text('Add Photos'),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${_selectedPhotos.length} photo(s) selected',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                  ),
-                ],
-              ),
-              if (_selectedPhotos.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 60,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _selectedPhotos.length,
-                    itemBuilder: (context, index) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.file(
-                          _selectedPhotos[index],
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                        ),
+              _ProductImage(image: item.image, size: 78),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.productName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: kNavy,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        height: 1.3,
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 7),
+                    Text(
+                      'Order #$orderNumber',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Qty ${item.quantity} · ${formatNPR(item.unitPrice)} each',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-
-              const SizedBox(height: 24),
+              ),
+            ],
+          ),
+          const SizedBox(height: 13),
+          Container(height: 1, color: const Color(0xFFF0F1F3)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(
+                Icons.check_circle_outline_rounded,
+                size: 16,
+                color: Colors.green.shade700,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _humanize(item.deliveryStatus),
+                style: TextStyle(
+                  color: Colors.green.shade700,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
               SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
+                height: 40,
+                child: ElevatedButton.icon(
+                  onPressed: onWriteReview,
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Write review'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryOrange,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  onPressed: _isSubmitting ? null : _submit,
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Submit Review',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SubmittedReviewCard extends StatelessWidget {
+  final CustomerReview review;
+  final VoidCallback onTap;
+
+  const _SubmittedReviewCard({required this.review, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _statusStyle(review.status);
+    final date = review.createdAt == null
+        ? null
+        : DateFormat('MMM d, yyyy').format(review.createdAt!.toLocal());
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: _cardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ProductImage(image: review.image, size: 70),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          review.productName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: kNavy,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            height: 1.3,
                           ),
                         ),
-                ),
+                        const SizedBox(height: 7),
+                        _ReviewStars(rating: review.rating),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _StatusChip(label: status.label, color: status.color),
+                ],
+              ),
+              if ((review.title ?? '').trim().isNotEmpty ||
+                  (review.body ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                if ((review.title ?? '').trim().isNotEmpty)
+                  Text(
+                    review.title!.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: kNavy,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                if ((review.body ?? '').trim().isNotEmpty) ...[
+                  if ((review.title ?? '').trim().isNotEmpty)
+                    const SizedBox(height: 4),
+                  Text(
+                    review.body!.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.grey.shade700,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  if (date != null)
+                    Text(
+                      date,
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 11,
+                      ),
+                    ),
+                  if (review.photos.isNotEmpty) ...[
+                    if (date != null) const SizedBox(width: 12),
+                    Icon(
+                      Icons.photo_library_outlined,
+                      size: 14,
+                      color: Colors.grey.shade600,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${review.photos.length}',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                  const Spacer(),
+                  Text(
+                    'Details',
+                    style: TextStyle(
+                      color: AppColors.primaryOrange,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.primaryOrange,
+                    size: 18,
+                  ),
+                ],
               ),
             ],
           ),
@@ -685,4 +398,218 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
       ),
     );
   }
+}
+
+class _ReviewStars extends StatelessWidget {
+  final int rating;
+
+  const _ReviewStars({required this.rating});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var index = 0; index < 5; index++)
+          Icon(
+            index < rating ? Icons.star_rounded : Icons.star_outline_rounded,
+            color: const Color(0xFFFFB800),
+            size: 16,
+          ),
+      ],
+    );
+  }
+}
+
+class _ProductImage extends StatelessWidget {
+  final String? image;
+  final double size;
+
+  const _ProductImage({required this.image, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Container(
+      width: size,
+      height: size,
+      color: const Color(0xFFF2F3F5),
+      child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFF9AA1AB)),
+    );
+    if (image == null || image!.isEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: placeholder,
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: Image.network(
+        image!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => placeholder,
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _StatusChip({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewEmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final Future<void> Function() onRefresh;
+
+  const _ReviewEmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(32),
+        children: [
+          const SizedBox(height: 100),
+          Icon(icon, size: 54, color: Colors.grey.shade400),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: kNavy,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewErrorState extends StatelessWidget {
+  final String message;
+  final Future<void> Function() onRetry;
+
+  const _ReviewErrorState({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: onRetry,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(28),
+        children: [
+          const SizedBox(height: 90),
+          Icon(Icons.cloud_off_outlined, size: 52, color: Colors.grey.shade400),
+          const SizedBox(height: 14),
+          const Text(
+            'Could not load reviews',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: kNavy,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            message,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+          ),
+          const SizedBox(height: 18),
+          Center(
+            child: OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+({String label, Color color}) _statusStyle(String status) {
+  switch (status.toLowerCase()) {
+    case 'approved':
+      return (label: 'Approved', color: const Color(0xFF16835D));
+    case 'rejected':
+      return (label: 'Not approved', color: const Color(0xFFC84545));
+    case 'hidden':
+      return (label: 'Hidden', color: const Color(0xFF6D7480));
+    default:
+      return (label: 'Pending', color: const Color(0xFFB36A00));
+  }
+}
+
+String _humanize(String value) {
+  if (value.isEmpty) return 'Delivered';
+  return value
+      .split(RegExp(r'[_\s]+'))
+      .where((part) => part.isNotEmpty)
+      .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+      .join(' ');
+}
+
+BoxDecoration _cardDecoration() {
+  return BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: const Color(0xFFE7E9ED)),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.025),
+        blurRadius: 9,
+        offset: const Offset(0, 3),
+      ),
+    ],
+  );
 }

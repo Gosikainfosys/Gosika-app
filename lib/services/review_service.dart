@@ -83,7 +83,7 @@ class ReviewService {
         });
 
         for (var file in photoFiles) {
-          final filename = file.path.split('/').last;
+          final filename = file.uri.pathSegments.last;
           formData.files.add(MapEntry(
             'photos[]',
             await MultipartFile.fromFile(file.path, filename: filename),
