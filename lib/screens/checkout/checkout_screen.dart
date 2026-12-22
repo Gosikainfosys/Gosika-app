@@ -517,7 +517,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           _buildSummaryRow('Discount / Coupon', '- ${formatNPR(displayDiscount)}', isDiscount: true),
                         ],
                         const SizedBox(height: 6),
-                        _buildSummaryRow('Delivery Charge', formatNPR(displayDelivery)),
+                        _buildSummaryRow('Delivery charge', formatNPR(displayDelivery)),
                         _buildStoreDeliveryBreakdown(),
                         if (displayTax > 0) ...[
                           const SizedBox(height: 6),
@@ -531,6 +531,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                       ],
                     ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Estimated delivery: $kEstimatedDeliveryMinDays-$kEstimatedDeliveryMaxDays days after the order date.',
+              style: const TextStyle(
+                color: AppColors.secondaryText,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 32),
           ],

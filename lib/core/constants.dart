@@ -23,6 +23,8 @@ const double kPad = 16.0;
 // API Constants
 const String kBaseUrl = 'https://gosika.com.np/api/v1';
 const String kTokenKey = 'gosika_token';
+const int kEstimatedDeliveryMinDays = 3;
+const int kEstimatedDeliveryMaxDays = 4;
 
 // Google Authentication Configuration
 const String kGoogleWebClientId =

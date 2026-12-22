@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 
@@ -65,7 +66,7 @@ class OrderTrackingScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         const Text(
-                          'Tomorrow, by 5:00 PM',
+                          '$kEstimatedDeliveryMinDays-$kEstimatedDeliveryMaxDays days after the order date',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText),
                         ),
                         const SizedBox(height: 2),
