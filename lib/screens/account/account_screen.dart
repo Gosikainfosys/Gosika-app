@@ -40,16 +40,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       await authService.resendEmailVerification(email);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Verification code sent to your email!')),
+          const SnackBar(
+            content: Text('Verification code sent to your email!'),
+          ),
         );
         context.push('/verify-email', extra: email);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Resend error: $e')),
-        );
-        context.push('/verify-email', extra: email);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Resend error: $e')));
       }
     } finally {
       if (mounted) setState(() => _isResendingVerification = false);
@@ -59,7 +59,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Future<void> _handleContactSupport() async {
     setState(() => _isConnectingSupport = true);
     try {
-      final supportConv = await ref.read(conversationsListProvider.notifier).getOrCreateSupport();
+      final supportConv = await ref
+          .read(conversationsListProvider.notifier)
+          .getOrCreateSupport();
       if (mounted) {
         // Open support chat sheet or detail
         _openSupportChat(context, supportConv.id, supportConv.title);
@@ -75,26 +77,91 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
-  void _openSupportChat(BuildContext context, String conversationId, String title) {
+  void _openSupportChat(
+    BuildContext context,
+    String conversationId,
+    String title,
+  ) {
     showChatDetailSheet(context, conversationId, title);
+  }
+
+  void _openAccountPage(String path, bool isAuthenticated) {
+    if (!isAuthenticated) {
+      context.push('/login');
+      return;
+    }
+    context.push(path);
+  }
+
+  Future<void> _handleLoginOrLogout(bool isAuthenticated) async {
+    if (!isAuthenticated) {
+      context.push('/login');
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You can sign in again at any time.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.errorRed),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(authProvider.notifier).logout();
+      if (mounted) {
+        context.read<CartProvider>().clearCart();
+        context.go('/login');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: AppColors.errorRed,
+          ),
+        );
+      }
+    }
   }
 
   void _showHelpCenter(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Help Center', style: TextStyle(color: kNavy, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Help Center',
+          style: TextStyle(color: kNavy, fontWeight: FontWeight.bold),
+        ),
         content: const Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Welcome to GOSIKA Support!', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'Welcome to GOSIKA Support!',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             SizedBox(height: 8),
             Text('• For order queries, check My Orders section.'),
             Text('• For delivery updates, track via Order Details.'),
             Text('• For refunds/returns, request a return on eligible items.'),
             SizedBox(height: 12),
-            Text('Email: support@gosika.info.np', style: TextStyle(color: kPrimary, fontWeight: FontWeight.w600)),
+            Text(
+              'Email: support@gosika.info.np',
+              style: TextStyle(color: kPrimary, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
         actions: [
@@ -111,16 +178,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('About GOSIKA', style: TextStyle(color: kNavy, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'About GOSIKA',
+          style: TextStyle(color: kNavy, fontWeight: FontWeight.bold),
+        ),
         content: const Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('GOSIKA E-Commerce Platform', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'GOSIKA E-Commerce Platform',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             SizedBox(height: 8),
             Text('Version: 1.0.0'),
             SizedBox(height: 4),
-            Text('Nepal\'s multi-vendor marketplace connecting top sellers directly with customers.'),
+            Text(
+              'Nepal\'s multi-vendor marketplace connecting top sellers directly with customers.',
+            ),
             SizedBox(height: 12),
             Text('© 2026 GOSIKA. All rights reserved.'),
           ],
@@ -147,19 +222,33 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final avatarUrl = user?.avatarUrl;
 
     final bool showUnverifiedBanner =
-        authState.isAuthenticated && user != null && user.emailVerifiedAt == null && !_bannerDismissed;
+        authState.isAuthenticated &&
+        user != null &&
+        user.emailVerifiedAt == null &&
+        !_bannerDismissed;
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.creamBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('Account', style: TextStyle(fontWeight: FontWeight.bold, color: kNavy, fontSize: 18)),
+        backgroundColor: AppColors.white,
+        elevation: 0.5,
+        title: const Text(
+          'My Account',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkText,
+            fontSize: 18,
+          ),
+        ),
         actions: [
           IconButton(
+            tooltip: 'Messages and notifications',
             icon: Stack(
               children: [
-                const Icon(Icons.notifications_outlined, color: kNavy),
+                const Icon(
+                  Icons.notifications_outlined,
+                  color: AppColors.darkText,
+                ),
                 if (unreadNotifCount > 0)
                   Positioned(
                     right: 0,
@@ -170,17 +259,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                         color: kPrimary,
                         shape: BoxShape.circle,
                       ),
-                      constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                      constraints: const BoxConstraints(
+                        minWidth: 14,
+                        minHeight: 14,
+                      ),
                       child: Text(
                         '$unreadNotifCount',
-                        style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     ),
                   ),
               ],
             ),
-            onPressed: () => context.push('/'),
+            onPressed: () => context.push('/messages'),
           ),
         ],
       ),
@@ -197,21 +293,37 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               if (showUnverifiedBanner)
                 Container(
                   color: AppColors.primaryOrange,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   child: Row(
                     children: [
-                      const Icon(Icons.mark_email_unread_rounded, color: Colors.white, size: 20),
+                      const Icon(
+                        Icons.mark_email_unread_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'Your email is not verified.',
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       InkWell(
-                        onTap: _isResendingVerification ? null : () => _handleResendVerification(user.email),
+                        onTap: _isResendingVerification
+                            ? null
+                            : () => _handleResendVerification(user.email),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
@@ -220,7 +332,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                               ? const SizedBox(
                                   width: 12,
                                   height: 12,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryOrange),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.primaryOrange,
+                                  ),
                                 )
                               : const Text(
                                   'Tap to verify →',
@@ -235,30 +350,29 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () => setState(() => _bannerDismissed = true),
-                        child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ),
                     ],
                   ),
                 ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
 
               // Profile Card Header
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: InkWell(
-                  onTap: () {
-                    if (user != null) {
-                      context.push('/account/profile');
-                    } else {
-                      context.push('/login');
-                    }
-                  },
+                  onTap: () =>
+                      _openAccountPage('/account/profile', user != null),
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.white,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.grey.shade200),
                       boxShadow: [
@@ -284,13 +398,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                                     fit: BoxFit.cover,
                                     errorWidget: (context, url, error) => Text(
                                       user?.initials ?? 'G',
-                                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primaryOrange),
+                                      style: const TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primaryOrange,
+                                      ),
                                     ),
                                   ),
                                 )
                               : Text(
                                   user?.initials ?? 'G',
-                                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primaryOrange),
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primaryOrange,
+                                  ),
                                 ),
                         ),
                         const SizedBox(width: 16),
@@ -300,17 +422,27 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                             children: [
                               Text(
                                 userName,
-                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: kNavy),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: kNavy,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 userEmail,
-                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                style: TextStyle(
+                                  color: Colors.grey[600],
+                                  fontSize: 12,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.grey,
+                        ),
                       ],
                     ),
                   ),
@@ -322,15 +454,35 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               // My Account Section
               _buildSectionHeader('MY ACCOUNT'),
               _buildMenuCard([
-                _buildMenuItem(Icons.assignment_outlined, 'My Orders', () => context.push('/orders')),
+                _buildMenuItem(
+                  Icons.assignment_outlined,
+                  'My Orders',
+                  () => _openAccountPage('/orders', user != null),
+                ),
                 _buildDivider(),
-                _buildMenuItem(Icons.assignment_return_outlined, 'My Returns', () => context.push('/account/returns')),
+                _buildMenuItem(
+                  Icons.assignment_return_outlined,
+                  'My Returns',
+                  () => _openAccountPage('/account/returns', user != null),
+                ),
                 _buildDivider(),
-                _buildMenuItem(Icons.favorite_border_rounded, 'Wishlist', () => context.push('/wishlist')),
+                _buildMenuItem(
+                  Icons.favorite_border_rounded,
+                  'Wishlist',
+                  () => _openAccountPage('/wishlist', user != null),
+                ),
                 _buildDivider(),
-                _buildMenuItem(Icons.location_on_outlined, 'Address Book', () => context.push('/account/addresses')),
+                _buildMenuItem(
+                  Icons.location_on_outlined,
+                  'Address Book',
+                  () => _openAccountPage('/account/addresses', user != null),
+                ),
                 _buildDivider(),
-                _buildMenuItem(Icons.rate_review_outlined, 'My Reviews', () => context.push('/account/reviews')),
+                _buildMenuItem(
+                  Icons.rate_review_outlined,
+                  'My Reviews',
+                  () => _openAccountPage('/account/reviews', user != null),
+                ),
               ]),
 
               const SizedBox(height: 20),
@@ -338,22 +490,37 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               // Support Section
               _buildSectionHeader('SUPPORT & INFO'),
               _buildMenuCard([
-                _buildMenuItem(Icons.help_outline_rounded, 'Help Center', () => _showHelpCenter(context)),
+                _buildMenuItem(
+                  Icons.help_outline_rounded,
+                  'Help Center',
+                  () => _showHelpCenter(context),
+                ),
                 _buildDivider(),
                 _buildMenuItem(
                   Icons.support_agent_rounded,
                   'Contact Us',
-                  _isConnectingSupport ? () {} : _handleContactSupport,
+                  user == null
+                      ? () => context.push('/login')
+                      : _isConnectingSupport
+                      ? null
+                      : _handleContactSupport,
                   trailing: _isConnectingSupport
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryOrange),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primaryOrange,
+                          ),
                         )
                       : null,
                 ),
                 _buildDivider(),
-                _buildMenuItem(Icons.info_outline_rounded, 'About GOSIKA', () => _showAboutGosika(context)),
+                _buildMenuItem(
+                  Icons.info_outline_rounded,
+                  'About GOSIKA',
+                  () => _showAboutGosika(context),
+                ),
               ]),
 
               const SizedBox(height: 24),
@@ -362,23 +529,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: InkWell(
-                  onTap: () async {
-                    if (user != null) {
-                      await ref.read(authProvider.notifier).logout();
-                      if (context.mounted) {
-                        context.read<CartProvider>().clearCart();
-                        context.go('/login');
-                      }
-                    } else {
-                      context.push('/login');
-                    }
-                  },
+                  onTap: () => _handleLoginOrLogout(user != null),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     width: double.infinity,
                     height: 50,
                     decoration: BoxDecoration(
-                      color: user != null ? const Color(0xFFFFEBEE) : AppColors.paleOrange,
+                      color: user != null
+                          ? const Color(0xFFFFEBEE)
+                          : AppColors.paleOrange,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
@@ -386,15 +545,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          user != null ? Icons.logout_rounded : Icons.login_rounded,
-                          color: user != null ? Colors.red : AppColors.primaryOrange,
+                          user != null
+                              ? Icons.logout_rounded
+                              : Icons.login_rounded,
+                          color: user != null
+                              ? Colors.red
+                              : AppColors.primaryOrange,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           user != null ? 'Log Out' : 'Log In',
                           style: TextStyle(
-                            color: user != null ? Colors.red : AppColors.primaryOrange,
+                            color: user != null
+                                ? Colors.red
+                                : AppColors.primaryOrange,
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
                           ),
@@ -419,7 +584,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       child: Text(
         title,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey[600], letterSpacing: 0.5),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: Colors.grey[600],
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }
@@ -449,21 +619,38 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  Widget _buildMenuItem(IconData icon, String title, VoidCallback onTap, {Widget? trailing}) {
+  Widget _buildMenuItem(
+    IconData icon,
+    String title,
+    VoidCallback? onTap, {
+    Widget? trailing,
+  }) {
     return ListTile(
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.grey[100],
+          color: AppColors.paleOrange,
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, color: kNavy, size: 18),
+        child: Icon(icon, color: AppColors.primaryOrange, size: 18),
       ),
       title: Text(
         title,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kNavy),
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AppColors.darkText,
+        ),
       ),
-      trailing: trailing ?? const Icon(Icons.chevron_right_rounded, color: Colors.grey, size: 18),
+      trailing:
+          trailing ??
+          (onTap == null
+              ? null
+              : const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.secondaryText,
+                  size: 18,
+                )),
       onTap: onTap,
       dense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -471,6 +658,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _buildDivider() {
-    return Divider(height: 1, indent: 56, endIndent: 16, color: Colors.grey[100]);
+    return Divider(
+      height: 1,
+      indent: 56,
+      endIndent: 16,
+      color: Colors.grey[100],
+    );
   }
 }

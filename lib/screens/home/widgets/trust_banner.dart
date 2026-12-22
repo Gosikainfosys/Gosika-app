@@ -27,8 +27,8 @@ class TrustBanner extends StatelessWidget {
               Expanded(
                 child: _buildTrustItem(
                   icon: Icons.local_shipping_outlined,
-                  title: 'Free Delivery',
-                  subtitle: 'On all orders',
+                  title: 'Delivery',
+                  subtitle: 'Across Nepal',
                 ),
               ),
               const SizedBox(width: 8),

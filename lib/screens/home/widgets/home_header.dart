@@ -91,7 +91,7 @@ class HomeHeader extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          isLoggedIn ? locationText : 'Sign In / Register',
+                          'Delivering across Nepal',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySmall.copyWith(

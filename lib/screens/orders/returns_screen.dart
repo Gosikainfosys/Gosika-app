@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -148,7 +149,8 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
   int get _activeFilterCount {
     int count = 0;
     if (_selectedTabIndex != 0) count++;
-    if (_selectedRequestType != null && _selectedRequestType!.isNotEmpty) count++;
+    if (_selectedRequestType != null && _selectedRequestType!.isNotEmpty)
+      count++;
     if (_searchQuery.isNotEmpty) count++;
     if (_selectedDateRange != null) count++;
     return count;
@@ -178,14 +180,24 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                 children: [
                   Text(
                     'Active Filters (${_activeFilterCount})',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: kNavy),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: kNavy,
+                    ),
                   ),
                   TextButton(
                     onPressed: () {
                       Navigator.pop(ctx);
                       _clearAllFilters();
                     },
-                    child: const Text('Clear All', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Clear All',
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -193,7 +205,10 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
               if (_selectedTabIndex != 0)
                 ListTile(
                   dense: true,
-                  title: Text('Status: $activeStatusLabel', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(
+                    'Status: $activeStatusLabel',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   trailing: IconButton(
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () {
@@ -205,7 +220,10 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
               if (_selectedRequestType != null)
                 ListTile(
                   dense: true,
-                  title: Text('Type: $activeTypeLabel', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(
+                    'Type: $activeTypeLabel',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   trailing: IconButton(
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () {
@@ -217,7 +235,10 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
               if (_searchQuery.isNotEmpty)
                 ListTile(
                   dense: true,
-                  title: Text('Search: "$_searchQuery"', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(
+                    'Search: "$_searchQuery"',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   trailing: IconButton(
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () {
@@ -229,7 +250,10 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
               if (_selectedDateRange != null)
                 ListTile(
                   dense: true,
-                  title: Text('Date: $_formattedDateRangeText', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(
+                    'Date: $_formattedDateRangeText',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   trailing: IconButton(
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () {
@@ -257,11 +281,18 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
     );
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.creamBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('My Returns & Exchanges', style: TextStyle(fontWeight: FontWeight.bold, color: kNavy, fontSize: 18)),
+        backgroundColor: AppColors.white,
+        elevation: 0.5,
+        title: const Text(
+          'My Returns & Exchanges',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkText,
+            fontSize: 18,
+          ),
+        ),
       ),
       body: Column(
         children: [
@@ -301,7 +332,9 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                         t['label']!,
                         style: TextStyle(
                           color: isSelected ? Colors.white : kNavy,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
                           fontSize: 11,
                         ),
                       ),
@@ -310,11 +343,18 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                       selectedColor: AppColors.primaryOrange,
                       backgroundColor: Colors.grey[100],
                       side: BorderSide(
-                        color: isSelected ? AppColors.primaryOrange : Colors.grey.shade300,
+                        color: isSelected
+                            ? AppColors.primaryOrange
+                            : Colors.grey.shade300,
                       ),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       showCheckmark: false,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
                     ),
@@ -345,17 +385,31 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                     style: const TextStyle(fontSize: 13, color: kNavy),
                     decoration: InputDecoration(
                       hintText: 'Search by return number, order number or product name',
-                      hintStyle: TextStyle(fontSize: 11.5, color: Colors.grey[500]),
-                      prefixIcon: const Icon(Icons.search, size: 20, color: kMuted),
+                      hintStyle: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.grey[500],
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        size: 20,
+                        color: kMuted,
+                      ),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 18, color: kMuted),
+                              icon: const Icon(
+                                Icons.clear,
+                                size: 18,
+                                color: kMuted,
+                              ),
                               onPressed: _clearSearch,
                               splashRadius: 18,
                             )
                           : null,
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       isDense: true,
                     ),
                   ),
@@ -373,7 +427,10 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                         onTap: _selectDateRange,
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: _selectedDateRange != null
                                 ? AppColors.primaryOrange.withValues(alpha: 0.1)
@@ -429,15 +486,30 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                     if (_activeFilterCount > 0)
                       OutlinedButton.icon(
                         onPressed: _showFilterBottomSheet,
-                        icon: const Icon(Icons.filter_list, size: 16, color: AppColors.primaryOrange),
+                        icon: const Icon(
+                          Icons.filter_list,
+                          size: 16,
+                          color: AppColors.primaryOrange,
+                        ),
                         label: Text(
                           'Filters (${_activeFilterCount})',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryOrange),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryOrange,
+                          ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.primaryOrange),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          side: const BorderSide(
+                            color: AppColors.primaryOrange,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
@@ -478,7 +550,8 @@ class _ReturnsListContent extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<_ReturnsListContent> createState() => _ReturnsListContentState();
+  ConsumerState<_ReturnsListContent> createState() =>
+      _ReturnsListContentState();
 }
 
 class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
@@ -497,7 +570,8 @@ class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       ref.read(returnListProvider(widget.filter).notifier).fetchNextPage();
     }
   }
@@ -528,7 +602,8 @@ class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
     if (state.returns.isEmpty) {
       return RefreshIndicator(
         color: AppColors.primaryOrange,
-        onRefresh: () => ref.read(returnListProvider(widget.filter).notifier).fetchReturns(),
+        onRefresh: () =>
+            ref.read(returnListProvider(widget.filter).notifier).fetchReturns(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
@@ -538,11 +613,21 @@ class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
                   children: [
-                    Icon(Icons.assignment_return_outlined, size: 70, color: Colors.grey[300]),
+                    Icon(
+                      Icons.assignment_return_outlined,
+                      size: 70,
+                      color: Colors.grey[300],
+                    ),
                     const SizedBox(height: 16),
                     Text(
-                      widget.filter.hasActiveFilters ? 'No returns found' : 'No returns yet',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kNavy),
+                      widget.filter.hasActiveFilters
+                          ? 'No returns found'
+                          : 'No returns yet',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: kNavy,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -556,12 +641,23 @@ class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryOrange,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 10,
+                          ),
                         ),
                         onPressed: widget.onClearFilters,
-                        icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-                        label: const Text('Clear Filters', style: TextStyle(fontWeight: FontWeight.bold)),
+                        icon: const Icon(
+                          Icons.filter_alt_off_outlined,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Clear Filters',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ],
@@ -575,7 +671,8 @@ class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
 
     return RefreshIndicator(
       color: AppColors.primaryOrange,
-      onRefresh: () => ref.read(returnListProvider(widget.filter).notifier).fetchReturns(),
+      onRefresh: () =>
+          ref.read(returnListProvider(widget.filter).notifier).fetchReturns(),
       child: ListView.separated(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -586,7 +683,11 @@ class _ReturnsListContentState extends ConsumerState<_ReturnsListContent> {
           if (index == state.returns.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator(color: AppColors.primaryOrange)),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.primaryOrange,
+                ),
+              ),
             );
           }
           final item = state.returns[index];
@@ -633,17 +734,28 @@ class _ReturnCard extends ConsumerWidget {
                 children: [
                   Text(
                     'Return #${returnRequest.returnNumber}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: kNavy),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: kNavy,
+                    ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       returnRequest.formattedStatusLabel.toUpperCase(),
-                      style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -654,7 +766,10 @@ class _ReturnCard extends ConsumerWidget {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.grey[100],
                       borderRadius: BorderRadius.circular(8),
@@ -662,7 +777,11 @@ class _ReturnCard extends ConsumerWidget {
                     ),
                     child: Text(
                       returnRequest.formattedRequestTypeLabel,
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.grey[800]),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey[800],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -689,7 +808,10 @@ class _ReturnCard extends ConsumerWidget {
                           width: 50,
                           height: 50,
                           color: Colors.grey[100],
-                          child: const Icon(Icons.inventory_2_outlined, color: Colors.grey),
+                          child: const Icon(
+                            Icons.inventory_2_outlined,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
                     )
@@ -701,7 +823,10 @@ class _ReturnCard extends ConsumerWidget {
                         color: Colors.grey[100],
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.inventory_2_outlined, color: Colors.grey),
+                      child: const Icon(
+                        Icons.inventory_2_outlined,
+                        color: Colors.grey,
+                      ),
                     ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -710,20 +835,31 @@ class _ReturnCard extends ConsumerWidget {
                       children: [
                         Text(
                           returnRequest.productName ?? 'Item',
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: kNavy),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: kNavy,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Order #${returnRequest.orderNumber} • Qty: ${returnRequest.quantity}',
-                          style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey[600],
+                          ),
                         ),
                         if (returnRequest.refundAmount > 0) ...[
                           const SizedBox(height: 2),
                           Text(
                             'Refund: ${formatNPR(returnRequest.refundAmount)}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryOrange),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primaryOrange,
+                            ),
                           ),
                         ],
                       ],
@@ -740,7 +876,8 @@ class _ReturnCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
 
-              if (returnRequest.response != null && returnRequest.response!.isNotEmpty) ...[
+              if (returnRequest.response != null &&
+                  returnRequest.response!.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Container(
                   width: double.infinity,
@@ -751,7 +888,11 @@ class _ReturnCard extends ConsumerWidget {
                   ),
                   child: Text(
                     'Vendor response: ${returnRequest.response}',
-                    style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: kNavy),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                      color: kNavy,
+                    ),
                   ),
                 ),
               ],
@@ -762,7 +903,11 @@ class _ReturnCard extends ConsumerWidget {
     );
   }
 
-  void _showReturnDetailBottomSheet(BuildContext context, ReturnRequest item, WidgetRef ref) {
+  void _showReturnDetailBottomSheet(
+    BuildContext context,
+    ReturnRequest item,
+    WidgetRef ref,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -786,8 +931,18 @@ class _ReturnCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Return #${item.returnNumber}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kNavy)),
-                  IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
+                  Text(
+                    'Return #${item.returnNumber}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: kNavy,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -796,26 +951,41 @@ class _ReturnCard extends ConsumerWidget {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: _getReturnStatusColor(item.status).withValues(alpha: 0.1),
+                      color: _getReturnStatusColor(item.status)
+                          .withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       item.formattedStatusLabel.toUpperCase(),
-                      style: TextStyle(color: _getReturnStatusColor(item.status), fontSize: 11, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: _getReturnStatusColor(item.status),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.grey[100],
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       item.formattedRequestTypeLabel,
-                      style: const TextStyle(color: kNavy, fontSize: 11, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: kNavy,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -839,20 +1009,47 @@ class _ReturnCard extends ConsumerWidget {
                     Container(
                       width: 60,
                       height: 60,
-                      decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(10)),
-                      child: const Icon(Icons.inventory_2_outlined, color: Colors.grey, size: 30),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.inventory_2_outlined,
+                        color: Colors.grey,
+                        size: 30,
+                      ),
                     ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.productName ?? 'Item', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: kNavy)),
+                        Text(
+                          item.productName ?? 'Item',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: kNavy,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text('Order #${item.orderNumber} • Qty: ${item.quantity}', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                        Text(
+                          'Order #${item.orderNumber} • Qty: ${item.quantity}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
                         if (item.refundAmount > 0) ...[
                           const SizedBox(height: 2),
-                          Text('Refund Amount: ${formatNPR(item.refundAmount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primaryOrange)),
+                          Text(
+                            'Refund Amount: ${formatNPR(item.refundAmount)}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primaryOrange,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -866,13 +1063,17 @@ class _ReturnCard extends ConsumerWidget {
               if (item.reasonType != null && item.reasonType!.isNotEmpty)
                 _buildDetailRow('Reason Type', item.reasonType!),
               _buildDetailRow('Reason', item.reason),
-              _buildDetailRow('Preferred Resolution', item.preferredResolution.toUpperCase()),
+              _buildDetailRow(
+                'Preferred Resolution',
+                item.preferredResolution.toUpperCase(),
+              ),
               if (item.response != null && item.response!.isNotEmpty)
                 _buildDetailRow('Vendor Response', item.response!),
               if (item.reviewedAt != null)
                 _buildDetailRow('Reviewed Date', _formatDate(item.reviewedAt)),
 
-              if (item.status.toLowerCase() == 'pending' || item.status.toLowerCase() == 'requested') ...[
+              if (item.status.toLowerCase() == 'pending' ||
+                  item.status.toLowerCase() == 'requested') ...[
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -880,23 +1081,39 @@ class _ReturnCard extends ConsumerWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     onPressed: () async {
                       Navigator.pop(ctx);
                       try {
                         const filter = ReturnFilter();
-                        await ref.read(returnListProvider(filter).notifier).cancelReturn(item.id);
+                        await ref
+                            .read(returnListProvider(filter).notifier)
+                            .cancelReturn(item.id);
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Return request cancelled.')));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Return request cancelled.'),
+                            ),
+                          );
                         }
                       } catch (e) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to cancel: $e')));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to cancel: $e')),
+                          );
                         }
                       }
                     },
-                    child: const Text('Cancel Return Request', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Cancel Return Request',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -916,10 +1133,24 @@ class _ReturnCard extends ConsumerWidget {
         children: [
           SizedBox(
             width: 140,
-            child: Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600], fontWeight: FontWeight.w500)),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
           Expanded(
-            child: Text(value, style: const TextStyle(fontSize: 13, color: kNavy, fontWeight: FontWeight.w600)),
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 13,
+                color: kNavy,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),

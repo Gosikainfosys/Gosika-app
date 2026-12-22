@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/auth_provider.dart';
 import '../models/product.dart';
 import '../models/order.dart';
+import '../models/address.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/welcome_screen.dart';
 import '../screens/auth/register_screen.dart';
@@ -25,6 +27,7 @@ import '../screens/account/profile_screen.dart';
 import '../screens/account/address_list_screen.dart';
 import '../screens/account/my_reviews_screen.dart';
 import '../screens/account/wishlist_screen.dart';
+import '../screens/message/message_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/main_navigation_screen.dart';
@@ -38,14 +41,11 @@ class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
 
   RouterNotifier(this._ref) {
-    _ref.listen<AuthState>(
-      authProvider,
-      (previous, next) {
-        if (previous?.isAuthenticated != next.isAuthenticated) {
-          notifyListeners();
-        }
-      },
-    );
+    _ref.listen<AuthState>(authProvider, (previous, next) {
+      if (previous?.isAuthenticated != next.isAuthenticated) {
+        notifyListeners();
+      }
+    });
   }
 }
 
@@ -92,10 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/',
         builder: (context, state) => const MainNavigationScreen(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/auth/google-webview',
         builder: (context, state) => const GoogleAuthWebViewScreen(),
@@ -134,10 +131,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           final query = state.uri.queryParameters['q'];
           final lat = double.tryParse(state.uri.queryParameters['lat'] ?? '');
           final lng = double.tryParse(state.uri.queryParameters['lng'] ?? '');
-          final radius = double.tryParse(state.uri.queryParameters['radius'] ?? '');
+          final radius = double.tryParse(
+            state.uri.queryParameters['radius'] ?? '',
+          );
 
           return ProductListScreen(
-            title: query != null ? 'Search: "$query"' : (category != null ? 'Category: $category' : 'Shop'),
+            title: query != null
+                ? 'Search: "$query"'
+                : (category != null ? 'Category: $category' : 'Shop'),
             categoryId: category,
             brandId: brand,
             search: query,
@@ -152,7 +153,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final uuid = state.pathParameters['uuid']!;
           final title = state.uri.queryParameters['name'];
-          return ProductListScreen(title: title ?? 'Category', categoryId: uuid);
+          return ProductListScreen(
+            title: title ?? 'Category',
+            categoryId: uuid,
+          );
         },
       ),
       GoRoute(
@@ -181,21 +185,32 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ProductDetailScreen(productId: uuid, initialProduct: product);
         },
       ),
-      GoRoute(
-        path: '/cart',
-        builder: (context, state) => const CartScreen(),
-      ),
+      GoRoute(path: '/cart', builder: (context, state) => const CartScreen()),
       GoRoute(
         path: '/checkout',
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
-          final selectedIds = (extra?['selectedItemIds'] as List?)?.cast<String>();
+          final selectedIds = (extra?['selectedItemIds'] as List?)
+              ?.cast<String>();
           return CheckoutScreen(selectedItemIds: selectedIds);
         },
       ),
       GoRoute(
         path: '/checkout/address/new',
         builder: (context, state) => const AddressFormScreen(),
+      ),
+      GoRoute(
+        path: '/addresses',
+        builder: (context, state) => const AddressListScreen(),
+      ),
+      GoRoute(
+        path: '/addresses/new',
+        builder: (context, state) {
+          final address = state.extra;
+          return AddressFormScreen(
+            address: address is CustomerAddress ? address : null,
+          );
+        },
       ),
       GoRoute(
         path: '/checkout/payment',
@@ -255,6 +270,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/account',
         builder: (context, state) => const AccountScreen(),
+      ),
+      GoRoute(
+        path: '/messages',
+        builder: (context, state) => const MessageScreen(),
       ),
       GoRoute(
         path: '/account/profile',

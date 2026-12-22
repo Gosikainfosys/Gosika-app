@@ -155,7 +155,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Real API state subscriptions
     final authState = ref.watch(authProvider);
     final user = authState.user;
-    final addressAsync = ref.watch(addressListProvider);
     final notificationAsync = ref.watch(notificationListProvider);
 
     final bannersAsync = ref.watch(bannersProvider);
@@ -177,21 +176,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final String? userAvatarUrl = isAuthenticated ? user?.avatarUrl : null;
 
-    String locationText = 'Kathmandu, Nepal';
-    if (addressAsync.value != null && addressAsync.value!.isNotEmpty) {
-      final addresses = addressAsync.value!;
-      final defaultAddr = addresses.firstWhere(
-        (a) => a.isDefault,
-        orElse: () => addresses.first,
-      );
-      final cityStr = defaultAddr.municipality?.name ?? defaultAddr.district?.name ?? defaultAddr.addressLine1;
-      final stateStr = defaultAddr.province?.name ?? defaultAddr.country?.name ?? 'Nepal';
-      locationText = cityStr.isNotEmpty ? '$cityStr, $stateStr' : 'Kathmandu, Nepal';
-    }
+    final int notificationCount = isAuthenticated
+        ? (notificationAsync.value?.unreadCount ?? 0)
+        : 0;
 
-    final int notificationCount = isAuthenticated ? (notificationAsync.value?.unreadCount ?? 0) : 0;
-
-    final bool isSearchingOrFiltered = _searchQuery.isNotEmpty ||
+    final bool isSearchingOrFiltered =
+        _searchQuery.isNotEmpty ||
         _selectedBrands.isNotEmpty ||
         _selectedCategories.isNotEmpty ||
         _selectedRating != null ||
@@ -222,7 +212,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ref.invalidate(dealsProvider);
               ref.invalidate(featuredProductsProvider);
               ref.invalidate(allProductsProvider);
-              ref.invalidate(addressListProvider);
               ref.invalidate(notificationListProvider);
             },
             child: CustomScrollView(
@@ -235,7 +224,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     topPadding: mediaTopPadding,
                     cartIconKey: _cartIconKey,
                     userName: userName,
-                    locationText: locationText,
                     userAvatarUrl: userAvatarUrl,
                     notificationCount: notificationCount,
                     isLoggedIn: isAuthenticated,
@@ -773,7 +761,6 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
   final double topPadding;
   final GlobalKey cartIconKey;
   final String userName;
-  final String locationText;
   final String? userAvatarUrl;
   final int notificationCount;
   final bool isLoggedIn;
@@ -789,7 +776,6 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
     required this.topPadding,
     required this.cartIconKey,
     required this.userName,
-    required this.locationText,
     this.userAvatarUrl,
     required this.notificationCount,
     required this.isLoggedIn,
@@ -949,7 +935,7 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
                               children: [
                                 Flexible(
                                   child: Text(
-                                    isLoggedIn ? locationText : 'Sign In / Register',
+                                    isLoggedIn ? userName : 'Welcome to Gosika',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.bodySmall.copyWith(
@@ -1092,7 +1078,6 @@ class _CollapsingSearchCartHeaderDelegate extends SliverPersistentHeaderDelegate
   bool shouldRebuild(covariant _CollapsingSearchCartHeaderDelegate oldDelegate) {
     return topPadding != oldDelegate.topPadding ||
         userName != oldDelegate.userName ||
-        locationText != oldDelegate.locationText ||
         isLoggedIn != oldDelegate.isLoggedIn ||
         userAvatarUrl != oldDelegate.userAvatarUrl ||
         notificationCount != oldDelegate.notificationCount;

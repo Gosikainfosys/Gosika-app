@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -133,11 +134,18 @@ class _OrderListScreenState extends ConsumerState<OrderListScreen> {
     );
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.creamBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('My Orders', style: TextStyle(fontWeight: FontWeight.bold, color: kNavy, fontSize: 18)),
+        backgroundColor: AppColors.white,
+        elevation: 0.5,
+        title: const Text(
+          'My Orders',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkText,
+            fontSize: 18,
+          ),
+        ),
       ),
       body: Column(
         children: [
@@ -177,17 +185,31 @@ class _OrderListScreenState extends ConsumerState<OrderListScreen> {
                     style: const TextStyle(fontSize: 13, color: kNavy),
                     decoration: InputDecoration(
                       hintText: 'Search by order number or product name',
-                      hintStyle: TextStyle(fontSize: 12, color: Colors.grey[500]),
-                      prefixIcon: const Icon(Icons.search, size: 20, color: kMuted),
+                      hintStyle: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[500],
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        size: 20,
+                        color: kMuted,
+                      ),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 18, color: kMuted),
+                              icon: const Icon(
+                                Icons.clear,
+                                size: 18,
+                                color: kMuted,
+                              ),
                               onPressed: _clearSearch,
                               splashRadius: 18,
                             )
                           : null,
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       isDense: true,
                     ),
                   ),
@@ -203,7 +225,10 @@ class _OrderListScreenState extends ConsumerState<OrderListScreen> {
                         onTap: _selectDateRange,
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: _selectedDateRange != null
                                 ? AppColors.primaryOrange.withValues(alpha: 0.1)
@@ -262,9 +287,7 @@ class _OrderListScreenState extends ConsumerState<OrderListScreen> {
           const Divider(height: 1),
 
           // 3. Order List Content
-          Expanded(
-            child: _OrderListContent(filter: filter),
-          ),
+          Expanded(child: _OrderListContent(filter: filter)),
         ],
       ),
     );
@@ -295,7 +318,8 @@ class _OrderListContentState extends ConsumerState<_OrderListContent> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       ref.read(orderListProvider(widget.filter).notifier).fetchNextPage();
     }
   }
@@ -313,7 +337,8 @@ class _OrderListContentState extends ConsumerState<_OrderListContent> {
     if (state.orders.isEmpty) {
       return RefreshIndicator(
         color: AppColors.primaryOrange,
-        onRefresh: () => ref.read(orderListProvider(widget.filter).notifier).fetchOrders(),
+        onRefresh: () =>
+            ref.read(orderListProvider(widget.filter).notifier).fetchOrders(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
@@ -321,11 +346,25 @@ class _OrderListContentState extends ConsumerState<_OrderListContent> {
             Center(
               child: Column(
                 children: [
-                  Icon(Icons.assignment_outlined, size: 70, color: Colors.grey[300]),
+                  Icon(
+                    Icons.assignment_outlined,
+                    size: 70,
+                    color: Colors.grey[300],
+                  ),
                   const SizedBox(height: 16),
-                  const Text('No orders found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kNavy)),
+                  const Text(
+                    'No orders found',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: kNavy,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  const Text('Try adjusting your search or date filter.', style: TextStyle(color: kMuted, fontSize: 13)),
+                  const Text(
+                    'Try adjusting your search or date filter.',
+                    style: TextStyle(color: kMuted, fontSize: 13),
+                  ),
                 ],
               ),
             ),
@@ -336,7 +375,8 @@ class _OrderListContentState extends ConsumerState<_OrderListContent> {
 
     return RefreshIndicator(
       color: AppColors.primaryOrange,
-      onRefresh: () => ref.read(orderListProvider(widget.filter).notifier).fetchOrders(),
+      onRefresh: () =>
+          ref.read(orderListProvider(widget.filter).notifier).fetchOrders(),
       child: ListView.separated(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -347,7 +387,11 @@ class _OrderListContentState extends ConsumerState<_OrderListContent> {
           if (index == state.orders.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator(color: AppColors.primaryOrange)),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.primaryOrange,
+                ),
+              ),
             );
           }
           final order = state.orders[index];
@@ -365,7 +409,10 @@ class _OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = _getStatusColor(order.status);
-    final totalItems = order.items.fold<int>(0, (sum, item) => sum + item.quantity);
+    final totalItems = order.items.fold<int>(
+      0,
+      (sum, item) => sum + item.quantity,
+    );
     final firstItem = order.items.isNotEmpty ? order.items.first : null;
 
     return Material(
@@ -396,17 +443,28 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   Text(
                     'Order #${order.orderNumber}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: kNavy),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: kNavy,
+                    ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       order.status.replaceAll('_', ' ').toUpperCase(),
-                      style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -428,14 +486,22 @@ class _OrderCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       getPaymentMethodLabel(order.paymentMethod),
-                      style: TextStyle(fontSize: 12, color: Colors.grey[700], fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[700],
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: getPaymentStatusColor(order.paymentStatus).withValues(alpha: 0.1),
+                      color: getPaymentStatusColor(order.paymentStatus)
+                          .withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -465,9 +531,17 @@ class _OrderCard extends StatelessWidget {
                             ? CachedNetworkImage(
                                 imageUrl: firstItem.image!,
                                 fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Icon(Icons.shopping_bag_outlined, color: Colors.grey[400], size: 22),
+                                errorWidget: (_, __, ___) => Icon(
+                                  Icons.shopping_bag_outlined,
+                                  color: Colors.grey[400],
+                                  size: 22,
+                                ),
                               )
-                            : Icon(Icons.shopping_bag_outlined, color: Colors.grey[400], size: 22),
+                            : Icon(
+                                Icons.shopping_bag_outlined,
+                                color: Colors.grey[400],
+                                size: 22,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -479,18 +553,29 @@ class _OrderCard extends StatelessWidget {
                             firstItem.productName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: kNavy),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              color: kNavy,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Qty: ${firstItem.quantity}${firstItem.variantName != null ? ' • ${firstItem.variantName}' : ''}',
-                            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
                           ),
                           if (order.items.length > 1) ...[
                             const SizedBox(height: 2),
                             Text(
                               '+ ${order.items.length - 1} more item${order.items.length - 1 > 1 ? 's' : ''}',
-                              style: const TextStyle(fontSize: 11, color: AppColors.primaryOrange, fontWeight: FontWeight.w500),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.primaryOrange,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ],
@@ -518,21 +603,41 @@ class _OrderCard extends StatelessWidget {
                       ),
                       Text(
                         formatNPR(order.grandTotal),
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryOrange, fontSize: 15),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryOrange,
+                          fontSize: 15,
+                        ),
                       ),
                     ],
                   ),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/orders/${order.id}'),
-                    icon: const Icon(Icons.near_me_outlined, size: 14, color: AppColors.primaryOrange),
+                    icon: const Icon(
+                      Icons.near_me_outlined,
+                      size: 14,
+                      color: AppColors.primaryOrange,
+                    ),
                     label: const Text(
                       'Track Order',
-                      style: TextStyle(color: AppColors.primaryOrange, fontWeight: FontWeight.bold, fontSize: 12),
+                      style: TextStyle(
+                        color: AppColors.primaryOrange,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.primaryOrange, width: 1.2),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      side: const BorderSide(
+                        color: AppColors.primaryOrange,
+                        width: 1.2,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),

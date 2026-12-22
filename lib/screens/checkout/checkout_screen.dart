@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as legacy_provider;
 import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:intl/intl.dart';
+
 import '../../core/constants.dart';
 import '../../core/api_client.dart';
 import '../../core/payment_utils.dart';
@@ -23,10 +25,7 @@ import '../../services/platform_service.dart';
 class CheckoutScreen extends ConsumerStatefulWidget {
   final List<String>? selectedItemIds;
 
-  const CheckoutScreen({
-    super.key,
-    this.selectedItemIds,
-  });
+  const CheckoutScreen({super.key, this.selectedItemIds});
 
   @override
   ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -34,7 +33,6 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   CustomerAddress? _selectedShippingAddress;
-  CustomerAddress? _selectedBillingAddress;
   String _selectedPayment = 'cod';
   bool _isPlacingOrder = false;
   bool _isLoadingSummary = false;
@@ -75,7 +73,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           _platformConfig = config;
           if (!config.checkout.codEnabled && config.checkout.khaltiEnabled) {
             _selectedPayment = 'khalti';
-          } else if (!config.checkout.codEnabled && config.checkout.esewaEnabled) {
+          } else if (!config.checkout.codEnabled &&
+              config.checkout.esewaEnabled) {
             _selectedPayment = 'esewa';
           }
         });
@@ -86,7 +85,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (mounted) setState(() => _isLoadingConfig = false);
     }
 
-    final cartState = legacy_provider.Provider.of<CartProvider>(context, listen: false);
+    final cartState = legacy_provider.Provider.of<CartProvider>(
+      context,
+      listen: false,
+    );
     if (cartState.items.isEmpty) {
       await cartState.fetchCart();
     }
@@ -95,7 +97,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   List<CartItem> _getCheckoutItems(CartProvider cartState) {
     if (widget.selectedItemIds != null && widget.selectedItemIds!.isNotEmpty) {
-      return cartState.items.where((e) => widget.selectedItemIds!.contains(e.id)).toList();
+      return cartState.items
+          .where((e) => widget.selectedItemIds!.contains(e.id))
+          .toList();
     }
     return cartState.items;
   }
@@ -103,14 +107,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   double _calculateSubtotal(List<CartItem> items) {
     double total = 0.0;
     for (final item in items) {
-      total += item.totalPrice > 0 ? item.totalPrice : (item.unitPrice * item.quantity);
+      total += item.totalPrice > 0
+          ? item.totalPrice
+          : (item.unitPrice * item.quantity);
     }
     return total;
   }
 
   Future<void> _fetchSummary() async {
     if (_isLoadingSummary) return;
-    final cartState = legacy_provider.Provider.of<CartProvider>(context, listen: false);
+    final cartState = legacy_provider.Provider.of<CartProvider>(
+      context,
+      listen: false,
+    );
     final items = _getCheckoutItems(cartState);
     if (items.isEmpty) return;
 
@@ -126,7 +135,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
       final summary = await checkoutService.getSummary(
         itemIds,
-        couponCode: _appliedCoupon ?? (_couponController.text.trim().isNotEmpty ? _couponController.text.trim() : null),
+        couponCode:
+            _appliedCoupon ??
+            (_couponController.text.trim().isNotEmpty
+                ? _couponController.text.trim()
+                : null),
       );
 
       if (mounted) {
@@ -163,10 +176,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           backgroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: kNavy,
+              size: 18,
+            ),
             onPressed: () => context.pop(),
           ),
-          title: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
+          title: const Text(
+            'Checkout',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: kNavy,
+            ),
+          ),
         ),
         body: const Center(
           child: CircularProgressIndicator(color: AppColors.primaryOrange),
@@ -176,7 +200,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     final checkoutItems = _getCheckoutItems(cartState);
 
-    if (checkoutItems.isNotEmpty && _summary == null && !_isLoadingSummary && !_hasFetchedSummary) {
+    if (checkoutItems.isNotEmpty &&
+        _summary == null &&
+        !_isLoadingSummary &&
+        !_hasFetchedSummary) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fetchSummary();
       });
@@ -189,10 +216,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           backgroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: kNavy,
+              size: 18,
+            ),
             onPressed: () => context.pop(),
           ),
-          title: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
+          title: const Text(
+            'Checkout',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: kNavy,
+            ),
+          ),
         ),
         body: const Center(
           child: CircularProgressIndicator(color: AppColors.primaryOrange),
@@ -207,10 +245,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           backgroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: kNavy,
+              size: 18,
+            ),
             onPressed: () => context.pop(),
           ),
-          title: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy)),
+          title: const Text(
+            'Checkout',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: kNavy,
+            ),
+          ),
         ),
         body: Center(
           child: Column(
@@ -218,12 +267,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             children: [
               const Icon(Icons.shopping_cart_outlined, size: 64, color: kMuted),
               const SizedBox(height: 12),
-              const Text('No items selected for checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text(
+                'No items selected for checkout',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () => context.pop(),
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryOrange),
-                child: const Text('Return to Cart', style: TextStyle(color: Colors.white)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryOrange,
+                ),
+                child: const Text(
+                  'Return to Cart',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ),
@@ -231,7 +288,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     }
 
-    final displaySubtotal = _summary?.subtotal ?? _calculateSubtotal(checkoutItems);
+    final displaySubtotal =
+        _summary?.subtotal ?? _calculateSubtotal(checkoutItems);
     final displayTotal = _summary?.grandTotal ?? displaySubtotal;
     final displayDiscount = _summary?.discount ?? 0.0;
     final displayDelivery = _summary?.deliveryCharge ?? 0.0;
@@ -243,12 +301,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kNavy, size: 18),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: kNavy,
+            size: 18,
+          ),
           onPressed: () => context.pop(),
         ),
         title: const Text(
           'Checkout',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: kNavy),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            color: kNavy,
+          ),
         ),
         actions: [
           IconButton(
@@ -266,289 +332,271 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            if (_errorMessage != null) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.red.shade200),
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.red,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: Colors.red, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(_errorMessage!, style: const TextStyle(color: Colors.red, fontSize: 13)),
-                    ),
-                  ],
+                const SizedBox(height: 16),
+              ],
+
+              // 1. Store-grouped items with each store's delivery terms
+              _buildSectionTitle('Order Items (${checkoutItems.length})'),
+              const SizedBox(height: 8),
+              _buildStoreGroupedItems(checkoutItems),
+              const SizedBox(height: 24),
+
+              // 2. Shipping Address Section
+              _buildSectionTitle(
+                'Shipping Address',
+                onActionTap: () async {
+                  await context.push('/checkout/address/new');
+                  ref.invalidate(addressListProvider);
+                },
+                actionText: 'Add New',
+              ),
+              const SizedBox(height: 8),
+              addressesAsync.when(
+                data: (list) {
+                  if (list.isEmpty) return _buildAddAddressCta();
+                  _selectedShippingAddress ??= list.firstWhere(
+                    (e) => e.isDefault,
+                    orElse: () => list.first,
+                  );
+                  return Column(
+                    children: [
+                      _buildAddressCard(_selectedShippingAddress!),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => _showAddressSelectorModal(list),
+                          child: const Text(
+                            'Change Shipping Address',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.primaryOrange,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+                loading: () => Container(
+                  height: 70,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primaryOrange,
+                  ),
+                ),
+                error: (e, s) => Text(
+                  'Failed to load addresses: $e',
+                  style: const TextStyle(color: Colors.red, fontSize: 12),
                 ),
               ),
               const SizedBox(height: 16),
-            ],
 
-            // 1. Selected Items Summary
-            _buildSectionTitle('Order Items (${checkoutItems.length})'),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.grey[50],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Column(
-                children: List.generate(checkoutItems.length, (index) {
-                  final item = checkoutItems[index];
-                  final isLast = index == checkoutItems.length - 1;
-                  return Column(
-                    children: [
-                      ListTile(
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: item.image != null && item.image!.isNotEmpty
-                                ? CachedNetworkImage(
-                                    imageUrl: ApiClient.apiImage(item.image),
-                                    fit: BoxFit.cover,
-                                    placeholder: (context, url) => Container(color: Colors.grey[200]),
-                                    errorWidget: (context, url, err) => const Icon(Icons.image, size: 20),
-                                  )
-                                : Container(color: Colors.grey[200], child: const Icon(Icons.image, size: 20)),
-                          ),
-                        ),
-                        title: Text(
-                          item.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                        ),
-                        subtitle: Text('Qty: ${item.quantity} × ${formatNPR(item.unitPrice)}', style: const TextStyle(fontSize: 11)),
-                        trailing: Text(
-                          formatNPR(item.totalPrice),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryOrange),
-                        ),
-                      ),
-                      if (!isLast) const Divider(height: 1),
-                    ],
-                  );
-                }),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // 2. Shipping Address Section
-            _buildSectionTitle('Shipping Address', onActionTap: () async {
-              await context.push('/checkout/address/new');
-              ref.invalidate(addressListProvider);
-            }, actionText: 'Add New'),
-            const SizedBox(height: 8),
-            addressesAsync.when(
-              data: (list) {
-                if (list.isEmpty) return _buildAddAddressCta();
-                _selectedShippingAddress ??= list.firstWhere((e) => e.isDefault, orElse: () => list.first);
-                return Column(
-                  children: [
-                    _buildAddressCard(_selectedShippingAddress!, isShipping: true),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => _showAddressSelectorModal(list, isShipping: true),
-                        child: const Text('Change Shipping Address', style: TextStyle(fontSize: 12, color: AppColors.primaryOrange)),
-                      ),
-                    ),
-                  ],
-                );
-              },
-              loading: () => Container(
-                height: 70,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(12)),
-                child: const CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryOrange),
-              ),
-              error: (e, s) => Text('Failed to load addresses: $e', style: const TextStyle(color: Colors.red, fontSize: 12)),
-            ),
-            const SizedBox(height: 16),
-
-            // Billing Address Section (Optional)
-            _buildSectionTitle('Billing Address (Optional)'),
-            const SizedBox(height: 8),
-            addressesAsync.when(
-              data: (list) {
-                if (list.isEmpty) return const SizedBox.shrink();
-                _selectedBillingAddress ??= _selectedShippingAddress;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _selectedBillingAddress == null
-                        ? TextButton.icon(
-                            onPressed: () => setState(() => _selectedBillingAddress = _selectedShippingAddress),
-                            icon: const Icon(Icons.add, size: 16),
-                            label: const Text('Use separate billing address'),
-                          )
-                        : Column(
-                            children: [
-                              _buildAddressCard(_selectedBillingAddress!, isShipping: false),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  TextButton(
-                                    onPressed: () => setState(() => _selectedBillingAddress = null),
-                                    child: const Text('Same as shipping address', style: TextStyle(fontSize: 12)),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => _showAddressSelectorModal(list, isShipping: false),
-                                    child: const Text('Change', style: TextStyle(fontSize: 12, color: AppColors.primaryOrange)),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                  ],
-                );
-              },
-              loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
-            ),
-            const SizedBox(height: 24),
-
-            // 3. Payment Method Section
-            _buildSectionTitle('Payment Method'),
-            const SizedBox(height: 8),
-            if (_isLoadingConfig)
-              const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
-            else ...[
-              if (_isCodAllowed())
-                _buildPaymentMethodOption(
-                  id: 'cod',
-                  title: 'Cash on Delivery (COD)',
-                  subtitle: 'Pay with cash upon delivery',
-                  icon: Icons.payments_outlined,
-                ),
-              if (_isEsewaAllowed())
-                _buildPaymentMethodOption(
-                  id: 'esewa',
-                  title: 'eSewa Mobile Wallet',
-                  subtitle: 'Pay securely via eSewa',
-                  customIcon: paymentMethodIcon('esewa'),
-                ),
-              if (_isKhaltiAllowed())
-                _buildPaymentMethodOption(
-                  id: 'khalti',
-                  title: 'Khalti Mobile Wallet',
-                  subtitle: 'Pay securely via Khalti',
-                  customIcon: paymentMethodIcon('khalti'),
-                ),
-            ],
-            const SizedBox(height: 24),
-
-            // 4. Coupon Code Section
-            _buildSectionTitle('Promo Code / Coupon'),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _couponController,
-                    decoration: InputDecoration(
-                      hintText: 'Enter coupon code',
-                      hintStyle: TextStyle(fontSize: 12, color: Colors.grey[400]),
-                      fillColor: Colors.grey[50],
-                      filled: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    ),
+              // 3. Payment Method Section
+              _buildSectionTitle('Payment Method'),
+              const SizedBox(height: 8),
+              if (_isLoadingConfig)
+                const SizedBox(
+                  height: 60,
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: _isLoadingSummary ? null : () {
-                    setState(() => _appliedCoupon = _couponController.text.trim());
-                    _fetchSummary();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: kNavy,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                )
+              else ...[
+                if (_isCodAllowed())
+                  _buildPaymentMethodOption(
+                    id: 'cod',
+                    title: 'Cash on Delivery (COD)',
+                    subtitle: 'Pay with cash upon delivery',
+                    icon: Icons.payments_outlined,
                   ),
-                  child: const Text('Apply'),
-                ),
+                if (_isEsewaAllowed())
+                  _buildPaymentMethodOption(
+                    id: 'esewa',
+                    title: 'eSewa Mobile Wallet',
+                    subtitle: 'Pay securely via eSewa',
+                    customIcon: paymentMethodIcon('esewa'),
+                  ),
+                if (_isKhaltiAllowed())
+                  _buildPaymentMethodOption(
+                    id: 'khalti',
+                    title: 'Khalti Mobile Wallet',
+                    subtitle: 'Pay securely via Khalti',
+                    customIcon: paymentMethodIcon('khalti'),
+                  ),
               ],
-            ),
-            const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-            // 5. Instructions
-            _buildSectionTitle('Delivery Instructions (Optional)'),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _instructionsController,
-              decoration: InputDecoration(
-                hintText: 'e.g., Leave package with neighbor or call before delivery',
-                hintStyle: TextStyle(fontSize: 12, color: Colors.grey[400]),
-                fillColor: Colors.grey[50],
-                filled: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-              ),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 24),
-
-            // 6. Price Breakdown Summary (Authoritative from Server with Fallback)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey[50],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: _isLoadingSummary
-                  ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
-                  : Column(
-                      children: [
-                        _buildSummaryRow('Items Subtotal', formatNPR(displaySubtotal)),
-                        if (displayDiscount > 0) ...[
-                          const SizedBox(height: 6),
-                          _buildSummaryRow('Discount / Coupon', '- ${formatNPR(displayDiscount)}', isDiscount: true),
-                        ],
-                        const SizedBox(height: 6),
-                        _buildSummaryRow(
-                          'Combined delivery charge',
-                          displayDelivery > 0
-                              ? formatNPR(displayDelivery)
-                              : 'Free',
+              // 4. Coupon Code Section
+              _buildSectionTitle('Promo Code / Coupon'),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _couponController,
+                      decoration: InputDecoration(
+                        hintText: 'Enter coupon code',
+                        hintStyle: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[400],
                         ),
-                        _buildStoreDeliveryBreakdown(),
-                        if (displayTax > 0) ...[
-                          const SizedBox(height: 6),
-                          _buildSummaryRow('Tax', formatNPR(displayTax)),
-                        ],
-                        const Divider(height: 20),
-                        _buildSummaryRow(
-                          'Total Payable',
-                          formatNPR(displayTotal),
-                          isTotal: true,
+                        fillColor: Colors.grey[50],
+                        filled: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
                         ),
-                      ],
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
                     ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Estimated delivery: $kEstimatedDeliveryMinDays-$kEstimatedDeliveryMaxDays days after the order date.',
-              style: const TextStyle(
-                color: AppColors.secondaryText,
-                fontSize: 12,
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: _isLoadingSummary
+                        ? null
+                        : () {
+                            setState(
+                              () => _appliedCoupon = _couponController.text
+                                  .trim(),
+                            );
+                            _fetchSummary();
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kNavy,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('Apply'),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 32),
-          ],
+              const SizedBox(height: 24),
+
+              // 5. Instructions
+              _buildSectionTitle('Delivery Instructions (Optional)'),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _instructionsController,
+                decoration: InputDecoration(
+                  hintText: 'e.g., Leave package with neighbor or call before delivery',
+                  hintStyle: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                  fillColor: Colors.grey[50],
+                  filled: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                ),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 24),
+
+              // 6. Price Breakdown Summary (Authoritative from Server with Fallback)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: _isLoadingSummary
+                    ? const SizedBox(
+                        height: 60,
+                        child: Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : Column(
+                        children: [
+                          _buildSummaryRow(
+                            'Items Subtotal',
+                            formatNPR(displaySubtotal),
+                          ),
+                          if (displayDiscount > 0) ...[
+                            const SizedBox(height: 6),
+                            _buildSummaryRow(
+                              'Discount / Coupon',
+                              '- ${formatNPR(displayDiscount)}',
+                              isDiscount: true,
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          _buildSummaryRow(
+                            'Combined delivery charge',
+                            displayDelivery > 0
+                                ? formatNPR(displayDelivery)
+                                : 'Free',
+                          ),
+                          if (displayTax > 0) ...[
+                            const SizedBox(height: 6),
+                            _buildSummaryRow('Tax', formatNPR(displayTax)),
+                          ],
+                          const Divider(height: 20),
+                          _buildSummaryRow(
+                            'Total Payable',
+                            formatNPR(displayTotal),
+                            isTotal: true,
+                          ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 8),
+              const SizedBox(height: 32),
+            ],
+          ),
         ),
-      ),
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -569,31 +617,54 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Total Amount', style: TextStyle(fontSize: 11, color: kMuted)),
+                  const Text(
+                    'Total Amount',
+                    style: TextStyle(fontSize: 11, color: kMuted),
+                  ),
                   Text(
                     formatNPR(displayTotal),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryOrange),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryOrange,
+                    ),
                   ),
                 ],
               ),
               const Spacer(),
               ElevatedButton(
-                onPressed: _isPlacingOrder ? null : () => _handlePlaceOrder(checkoutItems),
+                onPressed: _isPlacingOrder
+                    ? null
+                    : () => _handlePlaceOrder(checkoutItems),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryOrange,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(140, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   elevation: 0,
                 ),
                 child: _isPlacingOrder
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
-                    : const Text('Place Order', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                    : const Text(
+                        'Place Order',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ],
           ),
@@ -603,7 +674,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   bool _isCodAllowed() {
-    if (_platformConfig != null && !_platformConfig!.checkout.codEnabled) return false;
+    if (_platformConfig != null && !_platformConfig!.checkout.codEnabled)
+      return false;
     if (_summary != null && _summary!.availablePaymentMethods.isNotEmpty) {
       return _summary!.availablePaymentMethods.contains('cod');
     }
@@ -611,7 +683,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   bool _isEsewaAllowed() {
-    if (_platformConfig != null && !_platformConfig!.checkout.esewaEnabled) return false;
+    if (_platformConfig != null && !_platformConfig!.checkout.esewaEnabled)
+      return false;
     if (_summary != null && _summary!.availablePaymentMethods.isNotEmpty) {
       return _summary!.availablePaymentMethods.contains('esewa');
     }
@@ -619,23 +692,257 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   bool _isKhaltiAllowed() {
-    if (_platformConfig != null && !_platformConfig!.checkout.khaltiEnabled) return false;
+    if (_platformConfig != null && !_platformConfig!.checkout.khaltiEnabled)
+      return false;
     if (_summary != null && _summary!.availablePaymentMethods.isNotEmpty) {
       return _summary!.availablePaymentMethods.contains('khalti');
     }
     return true;
   }
 
-  Widget _buildSectionTitle(String title, {VoidCallback? onActionTap, String? actionText}) {
+  Widget _buildStoreGroupedItems(List<CartItem> items) {
+    final groupedItems = <String, List<CartItem>>{};
+    for (final item in items) {
+      final storeId = item.store?.id.trim() ?? '';
+      final storeName = item.storeName?.trim() ?? '';
+      final groupKey = storeId.isNotEmpty
+          ? 'id:$storeId'
+          : storeName.isNotEmpty
+          ? 'name:${storeName.toLowerCase()}'
+          : 'unknown';
+      groupedItems.putIfAbsent(groupKey, () => []).add(item);
+    }
+
+    final groups = groupedItems.values.toList();
+    return Column(
+      children: [
+        for (final group in groups) ...[
+          if (group != groups.first) const SizedBox(height: 12),
+          _buildStoreOrderCard(group, groups.length),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildStoreOrderCard(List<CartItem> items, int storeCount) {
+    final firstItem = items.first;
+    final storeName = firstItem.storeName?.trim();
+    final storeLabel = storeName == null || storeName.isEmpty
+        ? 'Store'
+        : storeName;
+    final deliveryBreakdown = _findStoreDelivery(firstItem);
+    final double? deliveryCharge =
+        deliveryBreakdown?.deliveryCharge ??
+        (_summary != null &&
+                _summary!.deliveryByStore.isEmpty &&
+                storeCount == 1
+            ? _summary!.deliveryCharge
+            : null);
+    final isFreeDelivery = deliveryBreakdown?.isFree ?? deliveryCharge == 0;
+    final deliveryLabel = _isLoadingSummary
+        ? 'Calculating…'
+        : _errorMessage != null
+        ? 'Unavailable'
+        : deliveryCharge == null
+        ? 'Unavailable'
+        : isFreeDelivery
+        ? 'Free'
+        : formatNPR(deliveryCharge);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.storefront_outlined,
+                      size: 19,
+                      color: AppColors.primaryOrange,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        storeLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: kNavy,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Text(
+                          'Delivery charge',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
+                        Text(
+                          deliveryLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: isFreeDelivery
+                                ? Colors.green.shade700
+                                : AppColors.darkText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.event_outlined,
+                      size: 15,
+                      color: AppColors.secondaryText,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Estimated delivery: ${_estimatedDeliveryDateRange()}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          for (var index = 0; index < items.length; index++) ...[
+            if (index > 0) const Divider(height: 1),
+            _buildCheckoutItemTile(items[index]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCheckoutItemTile(CartItem item) {
+    return ListTile(
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(7),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: item.image != null && item.image!.isNotEmpty
+              ? CachedNetworkImage(
+                  imageUrl: ApiClient.apiImage(item.image),
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) =>
+                      Container(color: Colors.grey[200]),
+                  errorWidget: (context, url, error) =>
+                      const Icon(Icons.image_outlined, size: 20),
+                )
+              : Container(
+                  color: Colors.grey[200],
+                  child: const Icon(Icons.image_outlined, size: 20),
+                ),
+        ),
+      ),
+      title: Text(
+        item.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+      ),
+      subtitle: Text(
+        'Qty: ${item.quantity} × ${formatNPR(item.unitPrice)}',
+        style: const TextStyle(fontSize: 11),
+      ),
+      trailing: Text(
+        formatNPR(item.totalPrice),
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
+          color: AppColors.primaryOrange,
+        ),
+      ),
+    );
+  }
+
+  StoreDeliveryBreakdown? _findStoreDelivery(CartItem item) {
+    final summary = _summary;
+    if (summary == null) return null;
+
+    final storeId = item.store?.id.trim() ?? '';
+    if (storeId.isNotEmpty) {
+      for (final breakdown in summary.deliveryByStore) {
+        if (breakdown.storeId == storeId) return breakdown;
+      }
+    }
+
+    final storeName = (item.storeName ?? '').trim().toLowerCase();
+    if (storeName.isNotEmpty) {
+      for (final breakdown in summary.deliveryByStore) {
+        if (breakdown.storeName.trim().toLowerCase() == storeName) {
+          return breakdown;
+        }
+      }
+    }
+    return null;
+  }
+
+  String _estimatedDeliveryDateRange() {
+    final now = DateTime.now();
+    final start = now.add(const Duration(days: kEstimatedDeliveryMinDays));
+    final end = now.add(const Duration(days: kEstimatedDeliveryMaxDays));
+    if (start.year == end.year) {
+      if (start.month == end.month) {
+        return '${DateFormat('MMM d').format(start)}–${DateFormat('d, yyyy').format(end)}';
+      }
+      return '${DateFormat('MMM d').format(start)}–${DateFormat('MMM d, yyyy').format(end)}';
+    }
+    return '${DateFormat('MMM d, yyyy').format(start)} – ${DateFormat('MMM d, yyyy').format(end)}';
+  }
+
+  Widget _buildSectionTitle(
+    String title, {
+    VoidCallback? onActionTap,
+    String? actionText,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kNavy)),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: kNavy,
+          ),
+        ),
         if (onActionTap != null && actionText != null)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onActionTap,
-            child: Text(actionText, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryOrange)),
+            child: Text(
+              actionText,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primaryOrange,
+              ),
+            ),
           ),
       ],
     );
@@ -653,34 +960,53 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         decoration: BoxDecoration(
           color: Colors.orange.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primaryOrange.withValues(alpha: 0.4), style: BorderStyle.solid),
+          border: Border.all(
+            color: AppColors.primaryOrange.withValues(alpha: 0.4),
+            style: BorderStyle.solid,
+          ),
         ),
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_location_alt_outlined, color: AppColors.primaryOrange),
+            Icon(
+              Icons.add_location_alt_outlined,
+              color: AppColors.primaryOrange,
+            ),
             SizedBox(width: 8),
-            Text('Add Shipping Address', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryOrange, fontSize: 13)),
+            Text(
+              'Add Shipping Address',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primaryOrange,
+                fontSize: 13,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildAddressCard(CustomerAddress addr, {required bool isShipping}) {
+  Widget _buildAddressCard(CustomerAddress addr) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primaryOrange.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: AppColors.primaryOrange.withValues(alpha: 0.5),
+        ),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 4),
         ],
       ),
       child: Row(
         children: [
-          const Icon(Icons.location_on, color: AppColors.primaryOrange, size: 24),
+          const Icon(
+            Icons.location_on,
+            color: AppColors.primaryOrange,
+            size: 24,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -688,19 +1014,44 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               children: [
                 Row(
                   children: [
-                    Text(addr.fullName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    Text(
+                      addr.fullName ?? 'Customer',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(4)),
-                      child: Text(addr.addressType.toUpperCase(), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: kMuted)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'SHIPPING',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: kMuted,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(addr.phone, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                Text(
+                  addr.phone,
+                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                ),
                 const SizedBox(height: 2),
-                Text(addr.fullDisplayAddress, style: const TextStyle(fontSize: 12, color: kInk)),
+                Text(
+                  addr.fullDisplayAddress,
+                  style: const TextStyle(fontSize: 12, color: kInk),
+                ),
               ],
             ),
           ),
@@ -709,17 +1060,26 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  void _showAddressSelectorModal(List<CustomerAddress> addresses, {required bool isShipping}) {
+  void _showAddressSelectorModal(List<CustomerAddress> addresses) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(isShipping ? 'Select Shipping Address' : 'Select Billing Address', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: kNavy)),
+            const Text(
+              'Select Shipping Address',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: kNavy,
+              ),
+            ),
             const SizedBox(height: 16),
             Expanded(
               child: ListView.separated(
@@ -730,11 +1090,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   return InkWell(
                     onTap: () {
                       setState(() {
-                        if (isShipping) {
-                          _selectedShippingAddress = addr;
-                        } else {
-                          _selectedBillingAddress = addr;
-                        }
+                        _selectedShippingAddress = addr;
                       });
                       Navigator.pop(ctx);
                       _fetchSummary();
@@ -748,8 +1104,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(addr.fullName ?? 'Address', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(addr.fullDisplayAddress, style: const TextStyle(fontSize: 12, color: kMuted)),
+                          Text(
+                            addr.fullName ?? 'Address',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            addr.fullDisplayAddress,
+                            style: const TextStyle(fontSize: 12, color: kMuted),
+                          ),
                         ],
                       ),
                     ),
@@ -778,7 +1140,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryOrange.withValues(alpha: 0.04) : Colors.white,
+          color: isSelected
+              ? AppColors.primaryOrange.withValues(alpha: 0.04)
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? AppColors.primaryOrange : Colors.grey.shade200,
@@ -806,8 +1170,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: kNavy)),
-                  Text(subtitle, style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: kNavy,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                  ),
                 ],
               ),
             ),
@@ -817,7 +1191,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isTotal = false, bool isDiscount = false}) {
+  Widget _buildSummaryRow(
+    String label,
+    String value, {
+    bool isTotal = false,
+    bool isDiscount = false,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -843,33 +1222,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _buildStoreDeliveryBreakdown() {
-    final stores = _summary?.deliveryByStore ?? const <StoreDeliveryBreakdown>[];
-    if (stores.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-      child: Column(
-        children: stores
-            .map(
-              (store) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: _buildSummaryRow(
-                  store.storeName,
-                  store.isFree ? 'Free' : formatNPR(store.deliveryCharge),
-                  isDiscount: store.isFree,
-                ),
-              ),
-            )
-            .toList(),
-      ),
-    );
-  }
-
   Future<void> _handlePlaceOrder(List<CartItem> items) async {
     if (_selectedShippingAddress == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select or add a delivery address.')),
+        const SnackBar(
+          content: Text('Please select or add a delivery address.'),
+        ),
       );
       return;
     }
@@ -886,7 +1244,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // 1. Create Checkout Session
       final sessionData = await checkoutService.createSession(
         shippingAddressId: _selectedShippingAddress!.id,
-        billingAddressId: _selectedBillingAddress?.id ?? _selectedShippingAddress!.id,
         paymentMethod: _selectedPayment,
         itemIds: cartItemIds,
         couponCode: _appliedCoupon,
@@ -900,11 +1257,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // 2. Place Order using Checkout Session ID
       final order = await checkoutService.placeOrder(
         checkoutSessionId: sessionId,
-        customerNotes: _instructionsController.text.trim().isNotEmpty ? _instructionsController.text.trim() : null,
+        customerNotes: _instructionsController.text.trim().isNotEmpty
+            ? _instructionsController.text.trim()
+            : null,
       );
 
       if (mounted) {
-        legacy_provider.Provider.of<CartProvider>(context, listen: false).fetchCart();
+        legacy_provider.Provider.of<CartProvider>(
+          context,
+          listen: false,
+        ).fetchCart();
         ref.invalidate(productDetailProvider);
         ref.invalidate(allProductsProvider);
         ref.invalidate(featuredProductsProvider);
@@ -935,10 +1297,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             barrierDismissible: false,
             builder: (ctx) => AlertDialog(
               title: const Text('Order Placed - Payment Pending'),
-              content: Text('Your order #${order.orderNumber} has been saved, but payment initiation encountered an issue:\n${ApiClient.parseError(e)}\n\nYou can retry payment anytime from your order details.'),
+              content: Text(
+                'Your order #${order.orderNumber} has been saved, but payment initiation encountered an issue:\n${ApiClient.parseError(e)}\n\nYou can retry payment anytime from your order details.',
+              ),
               actions: [
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryOrange, foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryOrange,
+                    foregroundColor: Colors.white,
+                  ),
                   onPressed: () {
                     Navigator.pop(ctx);
                     context.go('/orders/${order.id}');
@@ -952,17 +1319,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         return;
       }
 
-      final paymentUrl = paymentData['payment_title']?.toString() ?? paymentData['payment_url']?.toString();
-      final paymentForm = paymentData['payment_form'] is Map ? paymentData['payment_form'] as Map<String, dynamic> : null;
+      final paymentUrl =
+          paymentData['payment_title']?.toString() ??
+          paymentData['payment_url']?.toString();
+      final paymentForm = paymentData['payment_form'] is Map
+          ? paymentData['payment_form'] as Map<String, dynamic>
+          : null;
 
       if (mounted) {
         if (paymentUrl != null || paymentForm != null) {
-          context.push('/checkout/payment', extra: {
-            'orderId': order.id,
-            'method': _selectedPayment,
-            'paymentUrl': paymentUrl,
-            'paymentForm': paymentForm,
-          });
+          context.push(
+            '/checkout/payment',
+            extra: {
+              'orderId': order.id,
+              'method': _selectedPayment,
+              'paymentUrl': paymentUrl,
+              'paymentForm': paymentForm,
+            },
+          );
         } else {
           context.go('/orders/${order.id}');
         }
