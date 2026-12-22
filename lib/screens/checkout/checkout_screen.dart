@@ -258,12 +258,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      body: Scrollbar(
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             if (_errorMessage != null) ...[
               Container(
                 padding: const EdgeInsets.all(12),
@@ -516,6 +518,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ],
                         const SizedBox(height: 6),
                         _buildSummaryRow('Delivery Charge', formatNPR(displayDelivery)),
+                        _buildStoreDeliveryBreakdown(),
                         if (displayTax > 0) ...[
                           const SizedBox(height: 6),
                           _buildSummaryRow('Tax', formatNPR(displayTax)),
@@ -532,6 +535,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             const SizedBox(height: 32),
           ],
         ),
+      ),
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -823,6 +827,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildStoreDeliveryBreakdown() {
+    final stores = _summary?.deliveryByStore ?? const <StoreDeliveryBreakdown>[];
+    if (stores.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+      child: Column(
+        children: stores
+            .map(
+              (store) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: _buildSummaryRow(
+                  store.storeName,
+                  store.isFree ? 'Free' : formatNPR(store.deliveryCharge),
+                  isDiscount: store.isFree,
+                ),
+              ),
+            )
+            .toList(),
+      ),
     );
   }
 

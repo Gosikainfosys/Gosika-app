@@ -246,10 +246,41 @@ class OrderTracking {
   }
 }
 
+class StoreDeliveryBreakdown {
+  final String? storeId;
+  final String storeName;
+  final double subtotal;
+  final double deliveryCharge;
+  final bool isFree;
+
+  const StoreDeliveryBreakdown({
+    required this.storeId,
+    required this.storeName,
+    required this.subtotal,
+    required this.deliveryCharge,
+    required this.isFree,
+  });
+
+  factory StoreDeliveryBreakdown.fromJson(Map<String, dynamic> json) {
+    final deliveryCharge =
+        double.tryParse(json['delivery_charge']?.toString() ?? '0') ?? 0.0;
+    final isFreeValue = json['is_free'];
+
+    return StoreDeliveryBreakdown(
+      storeId: json['store_id']?.toString(),
+      storeName: json['store_name']?.toString() ?? 'Store',
+      subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0,
+      deliveryCharge: deliveryCharge,
+      isFree: isFreeValue is bool ? isFreeValue : deliveryCharge <= 0,
+    );
+  }
+}
+
 class CheckoutSummary {
   final double subtotal;
   final double discount;
   final double deliveryCharge;
+  final List<StoreDeliveryBreakdown> deliveryByStore;
   final double tax;
   final double grandTotal;
   final String? couponCode;
@@ -260,6 +291,7 @@ class CheckoutSummary {
     required this.subtotal,
     required this.discount,
     required this.deliveryCharge,
+    this.deliveryByStore = const [],
     required this.tax,
     required this.grandTotal,
     this.couponCode,
@@ -268,10 +300,18 @@ class CheckoutSummary {
   });
 
   factory CheckoutSummary.fromJson(Map<String, dynamic> json) {
+    final rawDeliveryByStore = json['delivery_by_store'];
+
     return CheckoutSummary(
       subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0,
       discount: double.tryParse(json['discount']?.toString() ?? '0') ?? 0.0,
       deliveryCharge: double.tryParse(json['delivery_charge']?.toString() ?? json['shipping_charge']?.toString() ?? '0') ?? 0.0,
+      deliveryByStore: rawDeliveryByStore is List
+          ? rawDeliveryByStore
+              .whereType<Map<String, dynamic>>()
+              .map(StoreDeliveryBreakdown.fromJson)
+              .toList()
+          : const [],
       tax: double.tryParse(json['tax']?.toString() ?? '0') ?? 0.0,
       grandTotal: double.tryParse(json['grand_total']?.toString() ?? json['total']?.toString() ?? '0') ?? 0.0,
       couponCode: json['coupon_code']?.toString(),

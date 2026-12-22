@@ -43,6 +43,22 @@ void main() {
         'subtotal': '1500.00',
         'discount': '100.00',
         'delivery_charge': '150.00',
+        'delivery_by_store': [
+          {
+            'store_id': 'store-1',
+            'store_name': 'Store One',
+            'subtotal': '1500.00',
+            'delivery_charge': '80.00',
+            'is_free': false,
+          },
+          {
+            'store_id': 'store-2',
+            'store_name': 'Store Two',
+            'subtotal': '2000.00',
+            'delivery_charge': '0.00',
+            'is_free': true,
+          },
+        ],
         'tax': '50.00',
         'grand_total': '1600.00',
         'coupon_code': 'SAVE10',
@@ -55,6 +71,13 @@ void main() {
       expect(summary.subtotal, 1500.0);
       expect(summary.discount, 100.0);
       expect(summary.deliveryCharge, 150.0);
+      expect(summary.deliveryByStore, hasLength(2));
+      expect(summary.deliveryByStore[0].storeName, 'Store One');
+      expect(summary.deliveryByStore[0].deliveryCharge, 80.0);
+      expect(summary.deliveryByStore[0].isFree, isFalse);
+      expect(summary.deliveryByStore[1].storeName, 'Store Two');
+      expect(summary.deliveryByStore[1].deliveryCharge, 0.0);
+      expect(summary.deliveryByStore[1].isFree, isTrue);
       expect(summary.tax, 50.0);
       expect(summary.grandTotal, 1600.0);
       expect(summary.couponCode, 'SAVE10');
