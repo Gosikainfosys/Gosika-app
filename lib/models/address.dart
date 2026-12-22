@@ -1,13 +1,45 @@
 class LocationEntity {
   final String id;
+  final String? databaseId;
   final String name;
 
-  LocationEntity({required this.id, required this.name});
+  LocationEntity({required this.id, required this.name, this.databaseId});
 
   factory LocationEntity.fromJson(Map<String, dynamic> json) {
     return LocationEntity(
-      id: json['id']?.toString() ?? '',
+      id: json['uuid']?.toString() ?? json['id']?.toString() ?? '',
+      databaseId: json['id']?.toString(),
       name: json['name']?.toString() ?? json['title']?.toString() ?? '',
+    );
+  }
+}
+
+class ReverseGeocodedAddress {
+  final LocationEntity? province;
+  final LocationEntity? district;
+  final LocationEntity? municipality;
+  final String addressLine;
+
+  const ReverseGeocodedAddress({
+    this.province,
+    this.district,
+    this.municipality,
+    required this.addressLine,
+  });
+
+  factory ReverseGeocodedAddress.fromJson(Map<String, dynamic> json) {
+    LocationEntity? parseLocation(dynamic value) {
+      if (value is Map<String, dynamic>) {
+        return LocationEntity.fromJson(value);
+      }
+      return null;
+    }
+
+    return ReverseGeocodedAddress(
+      province: parseLocation(json['province']),
+      district: parseLocation(json['district']),
+      municipality: parseLocation(json['municipality']),
+      addressLine: json['address_line']?.toString() ?? '',
     );
   }
 }
@@ -62,10 +94,18 @@ class CustomerAddress {
   });
 
   factory CustomerAddress.fromJson(Map<String, dynamic> json) {
-    final countryObj = json['country'] is Map<String, dynamic> ? LocationEntity.fromJson(json['country']) : null;
-    final provinceObj = json['province'] is Map<String, dynamic> ? LocationEntity.fromJson(json['province']) : null;
-    final districtObj = json['district'] is Map<String, dynamic> ? LocationEntity.fromJson(json['district']) : null;
-    final municipalityObj = json['municipality'] is Map<String, dynamic> ? LocationEntity.fromJson(json['municipality']) : null;
+    final countryObj = json['country'] is Map<String, dynamic>
+        ? LocationEntity.fromJson(json['country'])
+        : null;
+    final provinceObj = json['province'] is Map<String, dynamic>
+        ? LocationEntity.fromJson(json['province'])
+        : null;
+    final districtObj = json['district'] is Map<String, dynamic>
+        ? LocationEntity.fromJson(json['district'])
+        : null;
+    final municipalityObj = json['municipality'] is Map<String, dynamic>
+        ? LocationEntity.fromJson(json['municipality'])
+        : null;
 
     return CustomerAddress(
       id: json['id']?.toString() ?? '',
@@ -82,14 +122,19 @@ class CustomerAddress {
       countryId: json['country_id']?.toString() ?? countryObj?.id,
       provinceId: json['province_id']?.toString() ?? provinceObj?.id,
       districtId: json['district_id']?.toString() ?? districtObj?.id,
-      municipalityId: json['municipality_id']?.toString() ?? municipalityObj?.id,
+      municipalityId:
+          json['municipality_id']?.toString() ?? municipalityObj?.id,
       postalCode: json['postal_code']?.toString(),
       landmark: json['landmark']?.toString(),
       latitude: double.tryParse(json['latitude']?.toString() ?? ''),
       longitude: double.tryParse(json['longitude']?.toString() ?? ''),
       isDefault: json['is_default'] == true || json['is_default'] == 1,
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString())
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'].toString())
+          : null,
     );
   }
 
@@ -100,12 +145,17 @@ class CustomerAddress {
       'address_line_1': addressLine1,
       if (label != null && label!.isNotEmpty) 'label': label,
       if (fullName != null && fullName!.isNotEmpty) 'full_name': fullName,
-      if (addressLine2 != null && addressLine2!.isNotEmpty) 'address_line_2': addressLine2,
+      if (addressLine2 != null && addressLine2!.isNotEmpty)
+        'address_line_2': addressLine2,
       if (countryId != null && countryId!.isNotEmpty) 'country_id': countryId,
-      if (provinceId != null && provinceId!.isNotEmpty) 'province_id': provinceId,
-      if (districtId != null && districtId!.isNotEmpty) 'district_id': districtId,
-      if (municipalityId != null && municipalityId!.isNotEmpty) 'municipality_id': municipalityId,
-      if (postalCode != null && postalCode!.isNotEmpty) 'postal_code': postalCode,
+      if (provinceId != null && provinceId!.isNotEmpty)
+        'province_id': provinceId,
+      if (districtId != null && districtId!.isNotEmpty)
+        'district_id': districtId,
+      if (municipalityId != null && municipalityId!.isNotEmpty)
+        'municipality_id': municipalityId,
+      if (postalCode != null && postalCode!.isNotEmpty)
+        'postal_code': postalCode,
       if (landmark != null && landmark!.isNotEmpty) 'landmark': landmark,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,

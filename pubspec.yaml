@@ -71,6 +71,8 @@ dependencies:
   carousel_slider: ^5.1.2
   badges: ^3.2.0
   flutter_rating_bar: ^4.0.1
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:
