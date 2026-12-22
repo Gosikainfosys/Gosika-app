@@ -517,7 +517,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           _buildSummaryRow('Discount / Coupon', '- ${formatNPR(displayDiscount)}', isDiscount: true),
                         ],
                         const SizedBox(height: 6),
-                        _buildSummaryRow('Delivery charge', formatNPR(displayDelivery)),
+                        _buildSummaryRow(
+                          'Combined delivery charge',
+                          displayDelivery > 0
+                              ? formatNPR(displayDelivery)
+                              : 'Free',
+                        ),
                         _buildStoreDeliveryBreakdown(),
                         if (displayTax > 0) ...[
                           const SizedBox(height: 6),
