@@ -101,65 +101,68 @@ class _ModernProductCardState extends ConsumerState<ModernProductCard> {
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: MainAxisSize.max,
           children: [
             // Top Image Region with Discount Badge & Wishlist Heart Button
-            Stack(
-              children: [
-                KeyedSubtree(
-                  key: _imageKey,
-                  child: Container(
-                    height: 120,
-                    width: double.infinity,
-                    color: AppColors.inputBackground,
-                    child: CachedNetworkImage(
-                      imageUrl: p.imageUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(color: Colors.grey[100]),
-                      errorWidget: (context, error, stackTrace) => const Center(
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: AppColors.secondaryText,
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Discount Badge (Top Left)
-                if (p.discountBadge.isNotEmpty)
-                  Positioned(
-                    top: 8,
-                    left: 8,
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  KeyedSubtree(
+                    key: _imageKey,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryOrange,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        p.discountBadge,
-                        style: const TextStyle(
-                          color: AppColors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      width: double.infinity,
+                      color: AppColors.inputBackground,
+                      child: CachedNetworkImage(
+                        imageUrl: p.imageUrl,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) =>
+                            Container(color: Colors.grey[100]),
+                        errorWidget: (context, error, stackTrace) =>
+                            const Center(
+                              child: Icon(
+                                Icons.image_not_supported_outlined,
+                                color: AppColors.secondaryText,
+                                size: 32,
+                              ),
+                            ),
                       ),
                     ),
                   ),
 
-                // Wishlist Heart Button (Top Right)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: WishlistHeartButton(
-                    productId: p.id,
-                    size: 18,
+                  // Discount Badge (Top Left)
+                  if (p.discountBadge.isNotEmpty)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryOrange,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          p.discountBadge,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Wishlist Heart Button (Top Right)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: WishlistHeartButton(productId: p.id, size: 18),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
 
             // Bottom Product Details
@@ -228,27 +231,33 @@ class _ModernProductCardState extends ConsumerState<ModernProductCard> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.currentPrice,
-                            style: AppTextStyles.button.copyWith(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primaryOrange,
-                            ),
-                          ),
-                          if (p.oldPrice != null)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              p.oldPrice!,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                fontSize: 9,
-                                decoration: TextDecoration.lineThrough,
-                                color: AppColors.secondaryText,
+                              p.currentPrice,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.button.copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primaryOrange,
                               ),
                             ),
-                        ],
+                            if (p.oldPrice != null)
+                              Text(
+                                p.oldPrice!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  fontSize: 9,
+                                  decoration: TextDecoration.lineThrough,
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                       AddToCartButton(
                         product: productModel,

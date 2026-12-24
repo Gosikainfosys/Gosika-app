@@ -50,7 +50,7 @@ void main() {
 
     test('2. Browser redirect signal is verified with backend before marking order paid', () {
       // Simulate raw redirect URL from webview callback
-      const redirectUrl = 'https://gosika.sital.info.np/payments/callback/success?data=eyJ0cmFuc2FjdGlvbl9jb2RlIjoiMTIzNCJ9';
+      const redirectUrl = 'https://gosika.com.np/payments/callback/success?data=eyJ0cmFuc2FjdGlvbl9jb2RlIjoiMTIzNCJ9';
       expect(redirectUrl.contains('success'), isTrue);
 
       // Verification rule: redirect URL is a signal only; payment status MUST come from backend order details
@@ -120,7 +120,7 @@ void main() {
     });
 
     test('6. Navigation filter ignores internal eSewa URLs and matches only backend callbacks', () {
-      const backendHost = 'gosika.sital.info.np';
+      const backendHost = 'gosika.com.np';
 
       bool isBackendCallback(String urlString) {
         final uri = Uri.tryParse(urlString);
@@ -137,8 +137,8 @@ void main() {
       expect(isBackendCallback('https://epay.esewa.com.np/payment/verify'), isFalse);
 
       // Backend callback URLs MUST be detected as callbacks
-      expect(isBackendCallback('https://gosika.sital.info.np/payments/callback/success?data=xyz'), isTrue);
-      expect(isBackendCallback('https://gosika.sital.info.np/payments/callback/failure'), isTrue);
+      expect(isBackendCallback('https://gosika.com.np/payments/callback/success?data=xyz'), isTrue);
+      expect(isBackendCallback('https://gosika.com.np/payments/callback/failure'), isTrue);
       expect(isBackendCallback('gosika://payment-success'), isTrue);
     });
   });

@@ -201,13 +201,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _priceRangeValues.end < 150000;
 
     // Calculate exact bottom position of the search box dynamically
-    final double maxScrollable = 52.0 + 6.0;
+    final double maxScrollable = 56.0 + 6.0;
     final double currentOffset = _scrollController.hasClients
         ? _scrollController.offset
         : 0.0;
     final double progress = (currentOffset / maxScrollable).clamp(0.0, 1.0);
     final double currentSearchTop =
-        (mediaTopPadding + 52.0 + 6.0) * (1.0 - progress) +
+        (mediaTopPadding + 56.0 + 6.0) * (1.0 - progress) +
         (mediaTopPadding + 6.0) * progress;
     final double overlayTop = currentSearchTop + 46.0;
 
@@ -543,7 +543,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 return const SizedBox.shrink();
                               }
                               return SizedBox(
-                                height: 250,
+                                height: 256,
                                 child: ListView.builder(
                                   scrollDirection: Axis.horizontal,
                                   padding: const EdgeInsets.symmetric(
@@ -565,7 +565,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               );
                             },
                             loading: () => SizedBox(
-                              height: 250,
+                              height: 256,
                               child: ListView.builder(
                                 scrollDirection: Axis.horizontal,
                                 padding: const EdgeInsets.symmetric(
@@ -931,7 +931,7 @@ class _CollapsingSearchCartHeaderDelegate
     required this.onCartTap,
   });
 
-  static const double _headerHeight = 52.0;
+  static const double _headerHeight = 56.0;
   static const double _searchBarHeight = 46.0;
   static const double _bottomPadding = 8.0;
 

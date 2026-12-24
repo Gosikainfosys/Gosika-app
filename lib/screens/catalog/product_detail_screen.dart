@@ -690,7 +690,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             icon: const Icon(Icons.share_outlined, color: kNavy, size: 20),
             onPressed: () {
               final shareUrl =
-                  'https://gosika.sital.info.np/product/${product.id}';
+                  'https://gosika.com.np/product/${product.id}';
               Clipboard.setData(ClipboardData(text: shareUrl));
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(

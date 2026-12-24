@@ -25,6 +25,7 @@ class ApiClient {
     dio.interceptors.addAll([
       AuthInterceptor(_storage),
       SessionInterceptor(),
+      DomainFallbackInterceptor(dio),
       ErrorInterceptor(),
     ]);
   }
@@ -119,7 +120,7 @@ class ApiClient {
     }
 
     // Prefix with host
-    return 'https://gosika.sital.info.np/storage/$normalized';
+    return 'https://gosika.com.np/storage/$normalized';
   }
 
   /// Returns persistent guest session ID from FlutterSecureStorage / SharedPreferences
@@ -194,6 +195,32 @@ class ErrorInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.response?.statusCode == 401) {
       // Automatic session handling
+    }
+    handler.next(err);
+  }
+}
+
+class DomainFallbackInterceptor extends Interceptor {
+  final Dio dio;
+
+  DomainFallbackInterceptor(this.dio);
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    if (err.type == DioExceptionType.connectionError ||
+        err.type == DioExceptionType.connectionTimeout ||
+        (err.error != null && err.error.toString().contains('Failed host lookup'))) {
+      final requestOptions = err.requestOptions;
+      if (requestOptions.baseUrl == kBaseUrl) {
+        requestOptions.baseUrl = kFallbackBaseUrl;
+        try {
+          final response = await dio.fetch(requestOptions);
+          return handler.resolve(response);
+        } catch (_) {}
+      }
     }
     handler.next(err);
   }

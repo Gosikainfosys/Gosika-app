@@ -21,6 +21,9 @@ import '../../models/order.dart';
 import '../../models/platform_config.dart';
 import '../../services/checkout_service.dart';
 import '../../services/platform_service.dart';
+import '../../features/payments/data/payment_api.dart';
+import '../../features/payments/data/payment_repository.dart';
+import '../../features/payments/presentation/payment_method_screen.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   final List<String>? selectedItemIds;
@@ -42,6 +45,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   CheckoutSummary? _summary;
   PlatformConfig? _platformConfig;
   bool _isLoadingConfig = true;
+  bool _fonepayAvailable = false;
 
   final TextEditingController _couponController = TextEditingController();
   final TextEditingController _instructionsController = TextEditingController();
@@ -66,6 +70,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     setState(() => _isLoadingConfig = true);
     try {
       final apiClient = ref.read(apiClientProvider);
+      try {
+        final fonepayMethods = await PaymentRepository(PaymentApi(apiClient)).availableMethods();
+        if (mounted) setState(() => _fonepayAvailable = fonepayMethods.any((m) => m.available));
+      } catch (_) {}
       final platformService = PlatformService(apiClient);
       final config = await platformService.getConfig();
       if (mounted) {
@@ -456,6 +464,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     title: 'Khalti Mobile Wallet',
                     subtitle: 'Pay securely via Khalti',
                     customIcon: paymentMethodIcon('khalti'),
+                  ),
+                if (_fonepayAvailable)
+                  _buildPaymentMethodOption(
+                    id: 'fonepay',
+                    title: 'Fonepay',
+                    subtitle: 'Dynamic QR or Checkout by Fonepay',
+                    icon: Icons.qr_code_2,
                   ),
               ],
               const SizedBox(height: 24),
@@ -1279,6 +1294,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (_selectedPayment == 'cod') {
         if (mounted) {
           context.go('/checkout/success', extra: order);
+        }
+        return;
+      }
+
+      if (_selectedPayment == 'fonepay') {
+        if (mounted) {
+          Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => PaymentMethodScreen(
+              orderId: order.id,
+              amount: order.grandTotal.toStringAsFixed(2),
+              repository: PaymentRepository(PaymentApi(ref.read(apiClientProvider))),
+            ),
+          ));
         }
         return;
       }

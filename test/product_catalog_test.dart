@@ -141,7 +141,7 @@ void main() {
       expect(p.image, startsWith('https://admin.itti.com.np/storage/product/lenovo-v15'));
       expect(p.images.length, 2);
       expect(p.images[0], startsWith('https://admin.itti.com.np/storage/product/lenovo-v15'));
-      expect(p.images[1], equals('https://gosika.sital.info.np/storage/product/lenovo-v15-2.webp'));
+      expect(p.images[1], equals('https://gosika.com.np/storage/product/lenovo-v15-2.webp'));
     });
 
     test('Category parses hierarchy and product counts from API data', () {

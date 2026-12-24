@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/api_client.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../models/campaign.dart';
 import '../../../models/product.dart';
 
@@ -91,7 +90,7 @@ class _PromoBannerState extends State<PromoBanner> {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Center(
         child: Column(
@@ -99,7 +98,7 @@ class _PromoBannerState extends State<PromoBanner> {
           children: [
             const Icon(
               Icons.campaign_rounded,
-              size: 40,
+              size: 44,
               color: AppColors.primaryOrange,
             ),
             const SizedBox(height: 6),
@@ -120,42 +119,6 @@ class _PromoBannerState extends State<PromoBanner> {
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildExploreButton() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.primaryOrange,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x40000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Explore Deals',
-            style: AppTextStyles.button.copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(
-            Icons.arrow_forward_rounded,
-            size: 14,
-            color: Colors.white,
-          ),
-        ],
       ),
     );
   }
@@ -199,34 +162,22 @@ class _PromoBannerState extends State<PromoBanner> {
                       ],
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      children: [
-                        // Full Background Hero Image
-                        Positioned.fill(
-                          child: imageUrl.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: imageUrl,
-                                  fit: BoxFit.cover,
-                                  placeholder: (context, url) => Container(
-                                    color: Colors.grey[100],
-                                    child: const Center(
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryOrange),
-                                    ),
-                                  ),
-                                  errorWidget: (context, error, stackTrace) =>
-                                      _buildImageErrorWidget(() => setState(() {})),
-                                )
-                              : _buildImageErrorWidget(null),
-                        ),
-
-                        // Bottom-Left ONLY Button on Hero (No Texts)
-                        Positioned(
-                          left: 16,
-                          bottom: 16,
-                          child: _buildExploreButton(),
-                        ),
-                      ],
-                    ),
+                    child: imageUrl.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                            placeholder: (context, url) => Container(
+                              color: Colors.grey[100],
+                              child: const Center(
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryOrange),
+                              ),
+                            ),
+                            errorWidget: (context, error, stackTrace) =>
+                                _buildImageErrorWidget(() => setState(() {})),
+                          )
+                        : _buildImageErrorWidget(null),
                   ),
                 );
               },
@@ -242,7 +193,7 @@ class _PromoBannerState extends State<PromoBanner> {
                 campaigns.length,
                 (index) => Container(
                   margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: index == _activePage ? 16 : 6,
+                  width: index == _activePage ? 18 : 6,
                   height: 6,
                   decoration: BoxDecoration(
                     color: index == _activePage
@@ -290,28 +241,16 @@ class _PromoBannerState extends State<PromoBanner> {
                       ],
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      children: [
-                        // Full Background Hero Image
-                        Positioned.fill(
-                          child: imageUrl.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: imageUrl,
-                                  fit: BoxFit.cover,
-                                  errorWidget: (context, error, stackTrace) =>
-                                      _buildImageErrorWidget(() => setState(() {})),
-                                )
-                              : _buildImageErrorWidget(null),
-                        ),
-
-                        // Bottom-Left ONLY Button on Hero (No Texts)
-                        Positioned(
-                          left: 16,
-                          bottom: 16,
-                          child: _buildExploreButton(),
-                        ),
-                      ],
-                    ),
+                    child: imageUrl.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                            errorWidget: (context, error, stackTrace) =>
+                                _buildImageErrorWidget(() => setState(() {})),
+                          )
+                        : _buildImageErrorWidget(null),
                   ),
                 );
               },
@@ -326,7 +265,7 @@ class _PromoBannerState extends State<PromoBanner> {
                 banners.length,
                 (index) => Container(
                   margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: index == _activePage ? 16 : 6,
+                  width: index == _activePage ? 18 : 6,
                   height: 6,
                   decoration: BoxDecoration(
                     color: index == _activePage
@@ -346,12 +285,12 @@ class _PromoBannerState extends State<PromoBanner> {
       onTap: () => context.push('/shop'),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        height: 170,
+        height: 180,
         width: double.infinity,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          color: AppColors.paleOrange,
-          border: Border.all(color: AppColors.lightPeach),
+          color: AppColors.paleOrange.withValues(alpha: 0.8),
+          border: Border.all(color: AppColors.lightPeach, width: 1.0),
           boxShadow: const [
             BoxShadow(
               color: Color(0x0C000000),
@@ -361,19 +300,8 @@ class _PromoBannerState extends State<PromoBanner> {
           ],
         ),
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            const Positioned(
-              right: 20,
-              bottom: 20,
-              child: Icon(Icons.shopping_bag_outlined, size: 80, color: AppColors.lightPeach),
-            ),
-            Positioned(
-              left: 16,
-              bottom: 16,
-              child: _buildExploreButton(),
-            ),
-          ],
+        child: const Center(
+          child: Icon(Icons.shopping_bag_outlined, size: 70, color: AppColors.primaryOrange),
         ),
       ),
     );
