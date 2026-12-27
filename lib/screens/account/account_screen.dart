@@ -517,6 +517,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ),
                 _buildDivider(),
                 _buildMenuItem(
+                  Icons.confirmation_number_outlined,
+                  'Support Tickets',
+                  () => _openAccountPage(
+                    '/account/support-tickets',
+                    user != null,
+                  ),
+                ),
+                _buildDivider(),
+                _buildMenuItem(
                   Icons.info_outline_rounded,
                   'About GOSIKA',
                   () => _showAboutGosika(context),

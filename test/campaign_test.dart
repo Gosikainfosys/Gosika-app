@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gosika_ecommerce_app/core/constants.dart';
 import 'package:gosika_ecommerce_app/models/campaign.dart';
 import 'package:gosika_ecommerce_app/screens/home/widgets/promo_banner.dart';
 
@@ -32,7 +33,10 @@ void main() {
       expect(campaign.discountText, isNull);
 
       final imageUrl = campaign.getImageUrl(true);
-      expect(imageUrl, 'https://gosika.sital.info.np/storage/uploads/campaigns/5dbc3599-4321-4a83-9b10-63107609babc.png');
+      expect(
+        imageUrl,
+        '$kSiteOrigin/storage/uploads/campaigns/5dbc3599-4321-4a83-9b10-63107609babc.png',
+      );
     });
 
     test('2. Campaign with discount percentage and mobile image', () {
@@ -57,8 +61,14 @@ void main() {
 
       final campaign = Campaign.fromJson(json);
       expect(campaign.discountText, 'Up to 10% OFF');
-      expect(campaign.getImageUrl(true), 'https://gosika.sital.info.np/storage/uploads/campaigns/a64c7e78-mobile.jpg');
-      expect(campaign.getImageUrl(false), 'https://gosika.sital.info.np/storage/uploads/campaigns/a64c7e78-fb78-418d-8e7b-5e47d377b973.jpg');
+      expect(
+        campaign.getImageUrl(true),
+        '$kSiteOrigin/storage/uploads/campaigns/a64c7e78-mobile.jpg',
+      );
+      expect(
+        campaign.getImageUrl(false),
+        '$kSiteOrigin/storage/uploads/campaigns/a64c7e78-fb78-418d-8e7b-5e47d377b973.jpg',
+      );
     });
 
     testWidgets('3. PromoBanner widget renders campaign content without RenderFlex overflow', (WidgetTester tester) async {

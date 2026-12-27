@@ -120,7 +120,7 @@ class ApiClient {
     }
 
     // Prefix with host
-    return 'https://gosika.com.np/storage/$normalized';
+    return '$kSiteOrigin/storage/$normalized';
   }
 
   /// Returns persistent guest session ID from FlutterSecureStorage / SharedPreferences
@@ -214,7 +214,9 @@ class DomainFallbackInterceptor extends Interceptor {
         err.type == DioExceptionType.connectionTimeout ||
         (err.error != null && err.error.toString().contains('Failed host lookup'))) {
       final requestOptions = err.requestOptions;
-      if (requestOptions.baseUrl == kBaseUrl) {
+      if (requestOptions.baseUrl == kBaseUrl &&
+          kFallbackBaseUrl.isNotEmpty &&
+          kFallbackBaseUrl != kBaseUrl) {
         requestOptions.baseUrl = kFallbackBaseUrl;
         try {
           final response = await dio.fetch(requestOptions);

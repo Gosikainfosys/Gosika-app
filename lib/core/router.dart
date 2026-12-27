@@ -32,6 +32,7 @@ import '../screens/account/my_reviews_screen.dart';
 import '../screens/account/review_detail_screen.dart';
 import '../screens/account/write_review_screen.dart';
 import '../screens/account/wishlist_screen.dart';
+import '../screens/account/support_tickets_screen.dart';
 import '../screens/message/message_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
@@ -318,6 +319,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/account/returns/:returnId',
         builder: (context, state) =>
             ReturnDetailScreen(returnId: state.pathParameters['returnId']!),
+      ),
+      GoRoute(
+        path: '/account/support-tickets',
+        builder: (context, state) => const SupportTicketsScreen(),
+      ),
+      GoRoute(
+        path: '/account/support-tickets/new',
+        builder: (context, state) => const SupportTicketFormScreen(),
+      ),
+      GoRoute(
+        path: '/account/support-tickets/:ticketId',
+        builder: (context, state) => SupportTicketDetailScreen(
+          ticketId: state.pathParameters['ticketId']!,
+        ),
       ),
       GoRoute(
         path: '/wishlist',

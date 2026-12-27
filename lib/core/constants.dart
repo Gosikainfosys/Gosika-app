@@ -21,8 +21,15 @@ const double kRadiusXl = 20.0;
 const double kPad = 16.0;
 
 // API Constants
-const String kBaseUrl = 'https://gosika.com.np/api/v1';
-const String kFallbackBaseUrl = 'https://gosika.sital.info.np/api/v1';
+const String kSiteOrigin = String.fromEnvironment(
+  'GOSIKA_SITE_ORIGIN',
+  defaultValue: 'https://gosika.com.np',
+);
+const String kBaseUrl = '$kSiteOrigin/api/v1';
+const String kFallbackBaseUrl = String.fromEnvironment(
+  'GOSIKA_FALLBACK_API_URL',
+  defaultValue: 'https://gosika.sital.info.np/api/v1',
+);
 const String kTokenKey = 'gosika_token';
 const int kEstimatedDeliveryMinDays = 3;
 const int kEstimatedDeliveryMaxDays = 4;
