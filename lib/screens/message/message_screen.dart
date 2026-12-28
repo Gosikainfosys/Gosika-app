@@ -12,6 +12,7 @@ import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/chat_model.dart';
+import 'chat_image_viewer.dart';
 import 'notification_card.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -632,17 +633,21 @@ class _MessageScreenState extends ConsumerState<MessageScreen>
   }
 }
 
-class _AuthenticatedChatImage extends StatefulWidget {
+class ChatImageThumbnail extends StatefulWidget {
   final String imageUrl;
+  final bool isLocalFile;
 
-  const _AuthenticatedChatImage({required this.imageUrl});
+  const ChatImageThumbnail({
+    super.key,
+    required this.imageUrl,
+    required this.isLocalFile,
+  });
 
   @override
-  State<_AuthenticatedChatImage> createState() =>
-      _AuthenticatedChatImageState();
+  State<ChatImageThumbnail> createState() => _ChatImageThumbnailState();
 }
 
-class _AuthenticatedChatImageState extends State<_AuthenticatedChatImage> {
+class _ChatImageThumbnailState extends State<ChatImageThumbnail> {
   late Future<Uint8List> _imageBytes;
 
   @override
@@ -652,14 +657,19 @@ class _AuthenticatedChatImageState extends State<_AuthenticatedChatImage> {
   }
 
   @override
-  void didUpdateWidget(covariant _AuthenticatedChatImage oldWidget) {
+  void didUpdateWidget(covariant ChatImageThumbnail oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.imageUrl != widget.imageUrl) {
+    if (oldWidget.imageUrl != widget.imageUrl ||
+        oldWidget.isLocalFile != widget.isLocalFile) {
       _imageBytes = _loadImage();
     }
   }
 
   Future<Uint8List> _loadImage() async {
+    if (widget.isLocalFile) {
+      return File(widget.imageUrl).readAsBytes();
+    }
+
     final response = await ApiClient().dio.get<List<int>>(
       widget.imageUrl,
       options: Options(responseType: ResponseType.bytes),
@@ -680,16 +690,7 @@ class _AuthenticatedChatImageState extends State<_AuthenticatedChatImage> {
         future: _imageBytes,
         builder: (context, snapshot) {
           if (snapshot.hasData) {
-            return Image.memory(
-              snapshot.data!,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => const ColoredBox(
-                color: Color(0xFFE5E7EB),
-                child: Center(
-                  child: Icon(Icons.broken_image_outlined, size: 40),
-                ),
-              ),
-            );
+            return ChatImagePreview(imageBytes: snapshot.data!);
           }
           if (snapshot.hasError) {
             return const ColoredBox(
@@ -1017,16 +1018,10 @@ class _ChatDetailSheetState extends ConsumerState<ChatDetailSheet> {
                                           borderRadius: BorderRadius.circular(
                                             8,
                                           ),
-                                          child: isLocalFile
-                                              ? Image.file(
-                                                  File(imgUrl),
-                                                  width: 150,
-                                                  height: 150,
-                                                  fit: BoxFit.cover,
-                                                )
-                                              : _AuthenticatedChatImage(
-                                                  imageUrl: imgUrl,
-                                                ),
+                                          child: ChatImageThumbnail(
+                                            imageUrl: imgUrl,
+                                            isLocalFile: isLocalFile,
+                                          ),
                                         );
                                       }).toList(),
                                     ),
