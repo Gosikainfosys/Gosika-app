@@ -276,7 +276,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ),
               ],
             ),
-            onPressed: () => context.push('/messages'),
+            onPressed: () => context.push('/notifications'),
           ),
         ],
       ),

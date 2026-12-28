@@ -139,6 +139,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  void _openSearchOverlayAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openOverlay(isFilter: false);
+    });
+  }
+
   void _closeOverlay() {
     setState(() {
       _isOverlayOpen = false;
@@ -161,8 +167,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final mediaTopPadding = MediaQuery.of(context).padding.top;
-    final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+    final mediaTopPadding = MediaQuery.viewPaddingOf(context).top;
+    final screenHeight = MediaQuery.sizeOf(context).height;
 
     // Real API state subscriptions
     final authState = ref.watch(authProvider);
@@ -211,11 +217,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         (mediaTopPadding + 6.0) * progress;
     final double overlayTop = currentSearchTop + 46.0;
 
-    final double availableOverlayHeight =
-        (MediaQuery.of(context).size.height - overlayTop - keyboardHeight - 12)
-            .clamp(120.0, MediaQuery.of(context).size.height * 0.70);
-
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: AppColors.creamBackground,
       body: Stack(
         children: [
@@ -245,7 +248,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     notificationCount: notificationCount,
                     isLoggedIn: isAuthenticated,
                     searchController: _searchController,
-                    onSearchTap: () => _openOverlay(isFilter: false),
+                    onSearchTap: _openSearchOverlayAfterFrame,
                     onSearchChanged: (val) {
                       setState(() {
                         _searchQuery = val;
@@ -789,56 +792,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: Stack(
-                children: [
-                  GestureDetector(
-                    onTap: _closeOverlay,
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      color: Colors.black.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      constraints: BoxConstraints(
-                        maxHeight: availableOverlayHeight,
-                      ),
-                      child: SingleChildScrollView(
-                        child: HangingSearchFilterOverlay(
-                          isFilterTab: _isFilterTab,
-                          searchQuery: _searchQuery,
-                          searchController: _searchController,
-                          minPriceController: _minPriceController,
-                          maxPriceController: _maxPriceController,
-                          priceRangeValues: _priceRangeValues,
-                          selectedRating: _selectedRating,
-                          selectedBrands: _selectedBrands,
-                          selectedCategories: _selectedCategories,
-                          categories: categoriesAsync.value ?? [],
-                          brands: brandsAsync.value ?? [],
-                          products: allProductsAsync.value ?? [],
-                          onFilterTabChanged: (isFilter) {
-                            setState(() => _isFilterTab = isFilter);
-                          },
-                          onSearchQueryChanged: (query) {
-                            setState(() => _searchQuery = query);
-                          },
-                          onPriceRangeChanged: (range) {
-                            setState(() => _priceRangeValues = range);
-                          },
-                          onRatingChanged: (rating) {
-                            setState(() => _selectedRating = rating);
-                          },
-                          onReset: _resetFilters,
-                          onClose: _closeOverlay,
+              child: Builder(
+                builder: (overlayContext) {
+                  final keyboardHeight =
+                      MediaQuery.viewInsetsOf(overlayContext).bottom;
+                  final availableOverlayHeight =
+                      (screenHeight - overlayTop - keyboardHeight - 12).clamp(
+                        120.0,
+                        screenHeight * 0.70,
+                      );
+
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        bottom: keyboardHeight,
+                        child: GestureDetector(
+                          onTap: _closeOverlay,
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            color: Colors.black.withValues(alpha: 0.3),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            maxHeight: availableOverlayHeight,
+                          ),
+                          child: SingleChildScrollView(
+                            child: HangingSearchFilterOverlay(
+                              isFilterTab: _isFilterTab,
+                              searchQuery: _searchQuery,
+                              searchController: _searchController,
+                              minPriceController: _minPriceController,
+                              maxPriceController: _maxPriceController,
+                              priceRangeValues: _priceRangeValues,
+                              selectedRating: _selectedRating,
+                              selectedBrands: _selectedBrands,
+                              selectedCategories: _selectedCategories,
+                              categories: categoriesAsync.value ?? [],
+                              brands: brandsAsync.value ?? [],
+                              products: allProductsAsync.value ?? [],
+                              onFilterTabChanged: (isFilter) {
+                                setState(() => _isFilterTab = isFilter);
+                              },
+                              onSearchQueryChanged: (query) {
+                                setState(() => _searchQuery = query);
+                              },
+                              onPriceRangeChanged: (range) {
+                                setState(() => _priceRangeValues = range);
+                              },
+                              onRatingChanged: (rating) {
+                                setState(() => _selectedRating = rating);
+                              },
+                              onReset: _resetFilters,
+                              onClose: _closeOverlay,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
         ],

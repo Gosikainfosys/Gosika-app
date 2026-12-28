@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "673490117795",
+    "project_id": "gosika-ecommerce",
+    "storage_bucket": "gosika-ecommerce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:673490117795:android:3df1340064a6a380600b16",
+        "android_client_info": {
+          "package_name": "com.gosika.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDRHO_uW23fDZa30AOc1-jbRzfyRFfPqo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

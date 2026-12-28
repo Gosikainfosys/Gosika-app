@@ -22,7 +22,7 @@ class NotificationItem {
   factory NotificationItem.fromJson(Map<String, dynamic> json) {
     return NotificationItem(
       id: json['id']?.toString() ?? '',
-      type: json['type']?.toString(),
+      type: (json['category'] ?? json['type'])?.toString().toLowerCase(),
       title: json['title']?.toString() ?? 'Notification',
       message: json['message']?.toString() ?? json['body']?.toString() ?? '',
       link: json['link']?.toString(),
@@ -42,29 +42,35 @@ class NotificationResponse {
   });
 
   factory NotificationResponse.fromJson(Map<String, dynamic> json) {
-    List rawList = [];
-    if (json['data'] is List) {
-      rawList = json['data'];
-    } else if (json['notifications'] is List) {
-      rawList = json['notifications'];
+    final responseData = json['data'];
+    final nestedData = responseData is Map<String, dynamic> ? responseData : null;
+    final rawList = responseData is List
+        ? responseData
+        : nestedData?['data'] is List
+        ? nestedData!['data'] as List
+        : json['notifications'];
+
+    if (rawList is! List) {
+      throw const FormatException('Invalid notifications response: data list missing.');
     }
 
-    final list = rawList
-        .map((item) => NotificationItem.fromJson(item as Map<String, dynamic>))
-        .toList();
+    final list = rawList.map((item) {
+      if (item is! Map<String, dynamic>) {
+        throw const FormatException('Invalid notifications response: item is not an object.');
+      }
+      return NotificationItem.fromJson(item);
+    }).toList();
 
-    int count = 0;
-    if (json['meta'] != null && json['meta']['unread_count'] != null) {
-      count = (json['meta']['unread_count'] as num).toInt();
-    } else if (json['unread_count'] != null) {
-      count = (json['unread_count'] as num).toInt();
-    } else {
-      count = list.where((n) => !n.isRead).length;
-    }
+    final outerMeta = json['meta'] is Map<String, dynamic> ? json['meta'] as Map<String, dynamic> : null;
+    final nestedMeta = nestedData?['meta'] is Map<String, dynamic> ? nestedData!['meta'] as Map<String, dynamic> : null;
+    final rawUnreadCount = outerMeta?['unread_count'] ?? nestedMeta?['unread_count'] ?? json['unread_count'];
+    final unreadCount = rawUnreadCount is num
+        ? rawUnreadCount.toInt()
+        : int.tryParse(rawUnreadCount?.toString() ?? '') ?? list.where((n) => !n.isRead).length;
 
     return NotificationResponse(
       notifications: list,
-      unreadCount: count,
+      unreadCount: unreadCount,
     );
   }
 }

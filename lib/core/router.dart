@@ -282,6 +282,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const MessageScreen(),
       ),
       GoRoute(
+        path: '/messages/conversations/:conversationId',
+        builder: (context, state) => MessageScreen(
+          initialConversationId: state.pathParameters['conversationId'],
+        ),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const MessageScreen(initialTab: 1),
+      ),
+      GoRoute(
         path: '/account/profile',
         builder: (context, state) => const ProfileScreen(),
       ),

@@ -23,7 +23,7 @@ const double kPad = 16.0;
 // API Constants
 const String kSiteOrigin = String.fromEnvironment(
   'GOSIKA_SITE_ORIGIN',
-  defaultValue: 'https://gosika.com.np',
+  defaultValue: 'https://gosika.sital.info.np',
 );
 const String kBaseUrl = '$kSiteOrigin/api/v1';
 const String kFallbackBaseUrl = String.fromEnvironment(

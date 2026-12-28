@@ -1,13 +1,28 @@
 import 'dart:async';
+import 'dart:developer' as developer;
+
+import 'package:dio/dio.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../core/api_client.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
+import '../services/firebase_messaging_service.dart';
 
 final apiClientProvider = Provider((ref) => ApiClient());
+
+final firebaseMessagingServiceProvider = Provider<PushNotificationService>((
+  ref,
+) {
+  final service = PushNotificationService(ref.watch(apiClientProvider));
+  ref.onDispose(() => unawaited(service.dispose()));
+  return service;
+});
 
 final authServiceProvider = Provider((ref) {
   final apiClient = ref.watch(apiClientProvider);
@@ -16,7 +31,8 @@ final authServiceProvider = Provider((ref) {
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final authService = ref.watch(authServiceProvider);
-  return AuthNotifier(authService);
+  final messagingService = ref.watch(firebaseMessagingServiceProvider);
+  return AuthNotifier(authService, messagingService);
 });
 
 class AuthState {
@@ -50,12 +66,15 @@ class AuthState {
   bool get isAuthenticated => user != null;
 }
 
-class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver {
+class AuthNotifier extends StateNotifier<AuthState>
+    with WidgetsBindingObserver {
   final AuthService _authService;
+  final PushNotificationService _messagingService;
   final AppLinks _appLinks = AppLinks();
   bool _isExchangingCode = false;
 
-  AuthNotifier(this._authService) : super(AuthState(isLoading: true)) {
+  AuthNotifier(this._authService, this._messagingService)
+    : super(AuthState(isLoading: true)) {
     WidgetsBinding.instance.addObserver(this);
     checkAuth();
     _initDeepLinks();
@@ -68,10 +87,7 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
   }
 
   void _cancelGoogleOAuth({String? reason}) {
-    state = state.copyWith(
-      isGoogleLoading: false,
-      error: reason,
-    );
+    state = state.copyWith(isGoogleLoading: false, error: reason);
   }
 
   void _initDeepLinks() {
@@ -90,16 +106,22 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
     final host = uri.host.toLowerCase();
     final path = uri.path.toLowerCase();
 
-    final isMobileAuth = host == 'mobile-auth' ||
+    final isMobileAuth =
+        host == 'mobile-auth' ||
         path.startsWith('/mobile-auth') ||
         path.contains('mobile-auth');
-    final isSocialAuth = host == 'social-auth' || path.startsWith('/social-auth') || path.contains('social-auth');
-    final isVendorOrWeb = path.startsWith('/vendor') || path.startsWith('/admin');
+    final isSocialAuth =
+        host == 'social-auth' ||
+        path.startsWith('/social-auth') ||
+        path.contains('social-auth');
+    final isVendorOrWeb =
+        path.startsWith('/vendor') || path.startsWith('/admin');
 
     if (isMobileAuth || isSocialAuth || isVendorOrWeb) {
       final code = uri.queryParameters['code'];
       final token = uri.queryParameters['token'];
-      final error = uri.queryParameters['error'] ?? uri.queryParameters['message'];
+      final error =
+          uri.queryParameters['error'] ?? uri.queryParameters['message'];
 
       if (error != null && error.isNotEmpty) {
         final friendlyError = error == 'access_denied'
@@ -128,10 +150,8 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
 
     try {
       final result = await _authService.exchangeSocialCode(code);
-      state = AuthState(
-        user: result.user,
-        isLoading: false,
-        isGoogleLoading: false,
+      _setStateAndSyncPush(
+        AuthState(user: result.user, isLoading: false, isGoogleLoading: false),
       );
       return true;
     } catch (e) {
@@ -147,10 +167,8 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
     try {
       await _authService.handleSocialToken(token);
       final user = await _authService.getMe();
-      state = AuthState(
-        user: user,
-        isLoading: false,
-        isGoogleLoading: false,
+      _setStateAndSyncPush(
+        AuthState(user: user, isLoading: false, isGoogleLoading: false),
       );
     } catch (e) {
       _cancelGoogleOAuth(reason: e.toString());
@@ -160,18 +178,14 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
   Future<void> checkAuth() async {
     state = state.copyWith(isLoading: true, clearError: true);
     final user = await _authService.getMe();
-    state = AuthState(
-      user: user,
-      isLoading: false,
-      isGoogleLoading: false,
+    _setStateAndSyncPush(
+      AuthState(user: user, isLoading: false, isGoogleLoading: false),
     );
   }
 
   void setUser(User? user) {
-    state = AuthState(
-      user: user,
-      isLoading: false,
-      isGoogleLoading: false,
+    _setStateAndSyncPush(
+      AuthState(user: user, isLoading: false, isGoogleLoading: false),
     );
   }
 
@@ -182,10 +196,8 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
         identifier: identifier,
         password: password,
       );
-      state = AuthState(
-        user: result.user,
-        isLoading: false,
-        isGoogleLoading: false,
+      _setStateAndSyncPush(
+        AuthState(user: result.user, isLoading: false, isGoogleLoading: false),
       );
     } catch (e) {
       state = AuthState(
@@ -203,10 +215,8 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
 
     try {
       final result = await _authService.signInWithGoogle();
-      state = AuthState(
-        user: result.user,
-        isLoading: false,
-        isGoogleLoading: false,
+      _setStateAndSyncPush(
+        AuthState(user: result.user, isLoading: false, isGoogleLoading: false),
       );
       return true;
     } catch (e) {
@@ -229,11 +239,66 @@ class AuthNotifier extends StateNotifier<AuthState> with WidgetsBindingObserver 
 
   Future<void> logout() async {
     state = state.copyWith(isLoading: true);
+    try {
+      await _messagingService.unregisterDeviceToken();
+    } on DioException catch (error, stackTrace) {
+      developer.log(
+        'FCM device unregistration failed during logout.',
+        name: 'gosika.push',
+        error: error.response?.statusCode ?? error.type.name,
+        stackTrace: stackTrace,
+      );
+    } on FirebaseException catch (error, stackTrace) {
+      developer.log(
+        'FCM device unregistration failed during logout.',
+        name: 'gosika.push',
+        error: error.code,
+        stackTrace: stackTrace,
+      );
+    } on PlatformException catch (error, stackTrace) {
+      developer.log(
+        'FCM device unregistration failed during logout.',
+        name: 'gosika.push',
+        error: error.code,
+        stackTrace: stackTrace,
+      );
+    }
+
     await _authService.logout();
-    state = AuthState(
-      user: null,
-      isLoading: false,
-      isGoogleLoading: false,
-    );
+    state = AuthState(user: null, isLoading: false, isGoogleLoading: false);
+  }
+
+  void _setStateAndSyncPush(AuthState next) {
+    state = next;
+    if (next.isAuthenticated) {
+      unawaited(_registerPushToken());
+    }
+  }
+
+  Future<void> _registerPushToken() async {
+    try {
+      await _messagingService.registerDeviceToken();
+    } on DioException catch (error, stackTrace) {
+      developer.log(
+        'FCM device registration failed.',
+        name: 'gosika.push',
+        error: error.response?.statusCode ?? error.type.name,
+        stackTrace: stackTrace,
+      );
+    } on FirebaseException catch (error, stackTrace) {
+      developer.log(
+        'FCM token retrieval failed.',
+        name: 'gosika.push',
+        error: error.code,
+        stackTrace: stackTrace,
+      );
+    } on PlatformException catch (error, stackTrace) {
+      developer.log(
+        'FCM token retrieval failed.',
+        name: 'gosika.push',
+        error: error.code,
+        stackTrace: stackTrace,
+      );
+    }
   }
 }
